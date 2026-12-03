@@ -6,7 +6,7 @@
     <div class="space-y-6">
         <x-common.component-card title="Daftar SPT Mandiri">
             <div class="px-2 mb-4">
-                @if (in_array(auth()->user()->role->name, ['super_admin', 'kepala_sub_bidang']))
+                @if (in_array(auth()->user()->role->name, ['super_admin', 'admin', 'kepala_sub_bidang']))
                     <a href="{{ route('spt.create') }}">
                         <x-ui.button size="sm">+ Buat SPT Baru</x-ui.button>
                     </a>
@@ -109,7 +109,7 @@
                                                     </a>
 
                                                     {{-- Hapus --}}
-                                                    @if (in_array($uRole, ['super_admin', 'kepala_sub_bidang']))
+                                                    @if (in_array($uRole, ['super_admin', 'admin', 'kepala_sub_bidang']))
                                                         <form action="{{ route('spt.destroyMandiri', $spt->id) }}" method="POST"
                                                             onsubmit="return confirm('Hapus SPT ini?')">
                                                             @csrf @method('DELETE')

@@ -80,9 +80,6 @@ class MenuHelper
                         $items[] = ['name' => 'Bidang', 'path' => route('bidang.index'), 'pro' => false];
                         $items[] = ['name' => 'Sub Bidang', 'path' => route('sub-bidang.index'), 'pro' => false];
                     }
-                    if (in_array($role, ['super_admin', 'admin', 'kepala_sub_bidang', 'user'])) {
-                        $items[] = ['name' => 'Sub Kegiatan', 'path' => route('sub-kegiatan.index'), 'pro' => false];
-                    }
                     return $items;
                 })(),
             ],

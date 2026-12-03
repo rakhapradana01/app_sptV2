@@ -108,12 +108,6 @@
                 </div>
             </div>
 
-            <div class="mt-4">
-                <x-ui.pagination :paginator="$pegawais" />
-            </div>
-
-            {{-- Modal Tambah Pegawai --}}
-            {{-- Modal Tambah Pegawai --}}
             <x-ui.modal x-data="{
                         open: false,
                         selectedDinas: '{{ auth()->user()->dinas_id ?? '' }}',

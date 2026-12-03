@@ -6,7 +6,7 @@
         <x-common.component-card title="Daftar Nota Dinas">
 
             <div class="px-2">
-                @if (in_array(auth()->user()->role->name, ['super_admin', 'kepala_sub_bidang']))
+                @if (in_array(auth()->user()->role->name, ['super_admin', 'admin', 'kepala_sub_bidang']))
                     <a href="{{ route('nota-dinas.create') }}">
                         <x-ui.button size="sm">Tambah</x-ui.button>
                     </a>
