@@ -9,6 +9,11 @@ class Uraian extends Model
     protected $fillable = [
         'sub_kegiatan_id',
         'uraian',
+        'sumber_anggaran',
+        'status_anggaran',
+        'ok_murni',
+        'harga_satuan_murni',
+        'pagu_murni',
         'ok_total',
         'ok_terpakai',
         'harga_satuan',
@@ -17,6 +22,9 @@ class Uraian extends Model
     ];
 
     protected $casts = [
+        'ok_murni' => 'integer',
+        'harga_satuan_murni' => 'integer',
+        'pagu_murni' => 'integer',
         'ok_total' => 'integer',
         'ok_terpakai' => 'integer',
         'harga_satuan' => 'integer',
@@ -45,6 +53,16 @@ class Uraian extends Model
         }
     }
 
+    public function getSelisihPaguAttribute(): int
+    {
+        return (int) $this->total_anggaran - (int) $this->pagu_murni;
+    }
+
+    public function getSelisihOkAttribute(): int
+    {
+        return (int) $this->ok_total - (int) $this->ok_murni;
+    }
+
     public function subKegiatan()
     {
         return $this->belongsTo(SubKegiatan::class, 'sub_kegiatan_id');
@@ -53,5 +71,12 @@ class Uraian extends Model
     public function spjRincians()
     {
         return $this->hasMany(SpjRincian::class, 'uraian_id');
+    }
+
+    public function histories()
+    {
+        return $this->hasMany(UraianHistory::class, 'uraian_id')
+            ->orderBy('tanggal_penetapan', 'desc')
+            ->orderBy('id', 'desc');
     }
 }

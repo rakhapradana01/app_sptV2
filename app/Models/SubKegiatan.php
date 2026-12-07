@@ -10,6 +10,7 @@ class SubKegiatan extends Model
     protected $fillable = [
         'nomor_rekening',
         'nama_kegiatan',
+        'tahun_anggaran',
         'user_id',
         'pegawai_kasubid_id',
         'koefisien',
@@ -18,6 +19,10 @@ class SubKegiatan extends Model
         'dinas_id',
         'bidang_id',
         'sub_bidang_id'
+    ];
+
+    protected $casts = [
+        'tahun_anggaran' => 'integer',
     ];
     // public function realisasis()
     // {
@@ -32,6 +37,21 @@ class SubKegiatan extends Model
     public function getSisaAttribute()
     {
         return $this->pagu - $this->realisasi;
+    }
+
+    public function getPaguMurniAttribute()
+    {
+        return (int) $this->uraians()->sum('pagu_murni');
+    }
+
+    public function getOkMurniAttribute()
+    {
+        return (int) $this->uraians()->sum('ok_murni');
+    }
+
+    public function getSelisihPerubahanAttribute()
+    {
+        return (int) $this->pagu - $this->pagu_murni;
     }
 
     /**
@@ -101,5 +121,10 @@ class SubKegiatan extends Model
     public function uraians()
     {
         return $this->hasMany(Uraian::class, 'sub_kegiatan_id');
+    }
+
+    public function histories()
+    {
+        return $this->hasMany(UraianHistory::class, 'sub_kegiatan_id');
     }
 }

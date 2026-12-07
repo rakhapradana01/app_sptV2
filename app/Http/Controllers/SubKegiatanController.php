@@ -16,43 +16,53 @@ use PhpOffice\PhpSpreadsheet\Style\Border;
 
 class SubKegiatanController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $this->syncSubBidangDanPptk();
 
-        $query = SubKegiatan::query();
         $user = auth()->user();
         $role = $user?->role?->name;
 
-        // Filter berdasarkan hierarki role
+        $baseQuery = SubKegiatan::query();
         if ($role === 'kepala_sub_bidang') {
-            // Kasubid hanya melihat sub kegiatan di sub bidangnya
-            // sub_bidang_id sudah diisi saat import Excel dan di-sync oleh syncSubBidangDanPptk()
             if ($user->sub_bidang_id) {
-                $query->where('sub_bidang_id', $user->sub_bidang_id);
+                $baseQuery->where('sub_bidang_id', $user->sub_bidang_id);
             } else {
-                // Jika masih belum punya sub_bidang_id, refresh dulu dari DB (setelah sync)
                 $user->refresh();
                 if ($user->sub_bidang_id) {
-                    $query->where('sub_bidang_id', $user->sub_bidang_id);
+                    $baseQuery->where('sub_bidang_id', $user->sub_bidang_id);
                 } else {
-                    $query->whereRaw('1 = 0');
+                    $baseQuery->whereRaw('1 = 0');
                 }
             }
         } elseif (in_array($role, ['admin', 'kepala_bidang'])) {
-            // Admin & Kabid melihat semua sub kegiatan di bidangnya
             if ($user->bidang_id) {
-                $query->where('bidang_id', $user->bidang_id);
+                $baseQuery->where('bidang_id', $user->bidang_id);
             }
         } elseif ($role === 'kepala_badan') {
-            // Kaban melihat semua sub kegiatan di dinasnya
             if ($user->dinas_id) {
-                $query->where('dinas_id', $user->dinas_id);
+                $baseQuery->where('dinas_id', $user->dinas_id);
             }
         }
-        // super_admin: tidak ada filter, lihat semua
 
-        $subKegiatan = $query->paginate(10);
+        $availableYears = (clone $baseQuery)
+            ->select('tahun_anggaran')
+            ->distinct()
+            ->pluck('tahun_anggaran')
+            ->filter()
+            ->push((int) date('Y'))
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        $selectedTahun = (string) $request->query('tahun', (string) date('Y'));
+
+        $query = (clone $baseQuery)->with(['uraians', 'subBidang', 'pegawai', 'owner']);
+        if ($selectedTahun !== 'all') {
+            $query->where('tahun_anggaran', (int) $selectedTahun);
+        }
+
+        $subKegiatan = $query->orderByDesc('tahun_anggaran')->orderBy('nomor_rekening')->paginate(10)->withQueryString();
         $dinas = Dinas::orderBy('nama_dinas')->get();
 
         $subBidangs = collect();
@@ -60,7 +70,13 @@ class SubKegiatanController extends Controller
             $subBidangs = \App\Models\SubBidang::where('bidang_id', $user->bidang_id)->orderBy('nama_sub_bidang')->get();
         }
 
-        return view('pages.master.sub_kegiatan.index', compact('subKegiatan', 'dinas', 'subBidangs'));
+        return view('pages.master.sub_kegiatan.index', compact(
+            'subKegiatan',
+            'dinas',
+            'subBidangs',
+            'availableYears',
+            'selectedTahun'
+        ));
     }
 
     public function store(Request $request)
@@ -68,18 +84,20 @@ class SubKegiatanController extends Controller
         $user = auth()->user();
 
         $rules = [
-            'nama_kegiatan' => 'required|string|max:255',
+            'nama_kegiatan'  => 'required|string|max:255',
             'nomor_rekening' => 'required|string',
-            'harga_satuan' => 'nullable|integer|min:0',
-            'koefisien' => 'nullable|integer|min:0',
-            'pagu' => 'nullable|integer|min:0',
-            'dinas_id' => 'nullable|exists:dinas,id',
-            'bidang_id' => 'nullable|exists:bidangs,id',
-            'sub_bidang_id' => 'nullable|exists:sub_bidangs,id',
+            'tahun_anggaran' => 'nullable|integer|min:2020|max:2099',
+            'harga_satuan'   => 'nullable|integer|min:0',
+            'koefisien'      => 'nullable|integer|min:0',
+            'pagu'           => 'nullable|integer|min:0',
+            'dinas_id'       => 'nullable|exists:dinas,id',
+            'bidang_id'      => 'nullable|exists:bidangs,id',
+            'sub_bidang_id'  => 'nullable|exists:sub_bidangs,id',
         ];
 
         $validated = $request->validate($rules);
 
+        $validated['tahun_anggaran'] = (int) ($validated['tahun_anggaran'] ?? date('Y'));
         $validated['harga_satuan'] = $validated['harga_satuan'] ?? 0;
         $validated['koefisien'] = $validated['koefisien'] ?? 0;
         $validated['pagu'] = $validated['pagu'] ?? 0;
@@ -119,6 +137,7 @@ class SubKegiatanController extends Controller
             'sub_bidang_id'      => 'nullable|exists:sub_bidangs,id',
             'nama_kegiatan'      => 'required|string',
             'nomor_rekening'     => 'required|string',
+            'tahun_anggaran'     => 'nullable|integer|min:2020|max:2099',
             'harga_satuan'       => 'nullable|integer|min:0',
             'koefisien'          => 'nullable|integer|min:0',
             'pagu'               => 'nullable|integer|min:0',
@@ -143,9 +162,10 @@ class SubKegiatanController extends Controller
         $sub->update([
             'nama_kegiatan'      => $request->nama_kegiatan,
             'nomor_rekening'     => $request->nomor_rekening,
-            'harga_satuan'       => $request->harga_satuan ?? 0,
-            'koefisien'          => $request->koefisien ?? 0,
-            'pagu'               => $request->pagu ?? 0,
+            'tahun_anggaran'     => (int) ($request->tahun_anggaran ?? $sub->tahun_anggaran ?? date('Y')),
+            'harga_satuan'       => $request->harga_satuan ?? $sub->harga_satuan ?? 0,
+            'koefisien'          => $request->koefisien ?? $sub->koefisien ?? 0,
+            'pagu'               => $request->pagu ?? $sub->pagu ?? 0,
             'sub_bidang_id'      => $subBidangId,
             'user_id'            => $userId,
             'pegawai_kasubid_id' => $pegawaiId,
@@ -154,6 +174,108 @@ class SubKegiatanController extends Controller
         return response()->json([
             'success' => 'Sub Kegiatan Berhasil Diubah!'
         ]);
+    }
+
+    /**
+     * Salin struktur Sub Kegiatan & Uraian dari tahun sumber ke tahun tujuan sebagai DPA Murni (realisasi 0)
+     */
+    public function copyToYear(Request $request)
+    {
+        $validated = $request->validate([
+            'tahun_asal'   => 'required|integer|min:2020|max:2099',
+            'tahun_tujuan' => 'required|integer|min:2020|max:2099|different:tahun_asal',
+        ]);
+
+        $user = auth()->user();
+        $role = $user?->role?->name;
+
+        $query = SubKegiatan::with('uraians')->where('tahun_anggaran', (int) $validated['tahun_asal']);
+        if ($role === 'kepala_sub_bidang') {
+            $query->where('sub_bidang_id', $user->sub_bidang_id);
+        } elseif (in_array($role, ['admin', 'kepala_bidang']) && $user->bidang_id) {
+            $query->where('bidang_id', $user->bidang_id);
+        } elseif ($role === 'kepala_badan' && $user->dinas_id) {
+            $query->where('dinas_id', $user->dinas_id);
+        }
+
+        $sources = $query->get();
+        if ($sources->isEmpty()) {
+            return redirect()->back()->with('error', "Tidak ada Sub Kegiatan pada tahun {$validated['tahun_asal']} untuk disalin.");
+        }
+
+        $tahunTujuan = (int) $validated['tahun_tujuan'];
+        $copied = 0;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($sources, $tahunTujuan, &$copied, $user) {
+            foreach ($sources as $src) {
+                $exists = SubKegiatan::where('nomor_rekening', $src->nomor_rekening)
+                    ->where('tahun_anggaran', $tahunTujuan)
+                    ->where('dinas_id', $src->dinas_id)
+                    ->where('bidang_id', $src->bidang_id)
+                    ->where('sub_bidang_id', $src->sub_bidang_id)
+                    ->exists();
+
+                if ($exists) {
+                    continue;
+                }
+
+                $newSub = SubKegiatan::create([
+                    'nomor_rekening'     => $src->nomor_rekening,
+                    'nama_kegiatan'      => $src->nama_kegiatan,
+                    'tahun_anggaran'     => $tahunTujuan,
+                    'user_id'            => $src->user_id,
+                    'pegawai_kasubid_id' => $src->pegawai_kasubid_id,
+                    'koefisien'          => $src->koefisien,
+                    'harga_satuan'       => $src->harga_satuan,
+                    'pagu'               => $src->pagu,
+                    'dinas_id'           => $src->dinas_id,
+                    'bidang_id'          => $src->bidang_id,
+                    'sub_bidang_id'      => $src->sub_bidang_id,
+                ]);
+
+                foreach ($src->uraians as $u) {
+                    $newUraian = \App\Models\Uraian::create([
+                        'sub_kegiatan_id'    => $newSub->id,
+                        'uraian'             => $u->uraian,
+                        'sumber_anggaran'    => 'DPA',
+                        'status_anggaran'    => 'DPA',
+                        'ok_murni'           => (int) $u->ok_total,
+                        'harga_satuan_murni' => (float) $u->harga_satuan,
+                        'pagu_murni'         => (int) $u->total_anggaran,
+                        'ok_total'           => (int) $u->ok_total,
+                        'ok_terpakai'        => 0,
+                        'harga_satuan'       => (float) $u->harga_satuan,
+                        'total_anggaran'     => (int) $u->total_anggaran,
+                        'anggaran_terpakai'  => 0,
+                    ]);
+
+                    \App\Models\UraianHistory::create([
+                        'uraian_id'            => $newUraian->id,
+                        'sub_kegiatan_id'      => $newSub->id,
+                        'tahun_anggaran'       => $tahunTujuan,
+                        'tahap'                => 'DPA',
+                        'tanggal_penetapan'    => now()->toDateString(),
+                        'ok_sebelum'           => 0,
+                        'ok_sesudah'           => (int) $u->ok_total,
+                        'harga_satuan_sebelum' => 0,
+                        'harga_satuan_sesudah' => (float) $u->harga_satuan,
+                        'pagu_sebelum'         => 0,
+                        'pagu_sesudah'         => (int) $u->total_anggaran,
+                        'ok_terpakai_saat_itu' => 0,
+                        'realisasi_saat_itu'   => 0,
+                        'sisa_sebelum'         => 0,
+                        'sisa_sesudah'         => (int) $u->total_anggaran,
+                        'keterangan'           => "Salin struktur anggaran awal dari TA {$src->tahun_anggaran} sebagai DPA Murni TA {$tahunTujuan}",
+                        'user_id'              => $user?->id,
+                    ]);
+                }
+
+                $copied++;
+            }
+        });
+
+        return redirect()->route('sub-kegiatan.index', ['tahun' => $tahunTujuan])
+            ->with('success', "{$copied} Sub Kegiatan berhasil disalin ke Tahun Anggaran {$tahunTujuan} sebagai DPA Murni.");
     }
 
     public function show($id)
@@ -174,10 +296,11 @@ class SubKegiatanController extends Controller
     public function importExcel(Request $request)
     {
         $request->validate([
-            'file_excel'    => 'required|file|mimes:xlsx,xls|max:2048',
-            'dinas_id'      => 'nullable|exists:dinas,id',
-            'bidang_id'     => 'nullable|exists:bidangs,id',
-            'sub_bidang_id' => 'nullable|exists:sub_bidangs,id',
+            'file_excel'     => 'required|file|mimes:xlsx,xls|max:2048',
+            'tahun_anggaran' => 'nullable|integer|min:2020|max:2099',
+            'dinas_id'       => 'nullable|exists:dinas,id',
+            'bidang_id'      => 'nullable|exists:bidangs,id',
+            'sub_bidang_id'  => 'nullable|exists:sub_bidangs,id',
         ], [
             'file_excel.required' => 'File Excel wajib dipilih.',
             'file_excel.mimes'    => 'File harus berformat .xlsx atau .xls.',
@@ -185,6 +308,7 @@ class SubKegiatanController extends Controller
         ]);
 
         $user = auth()->user();
+        $tahunAnggaran = (int) ($request->input('tahun_anggaran') ?: date('Y'));
 
         // Target dinas, bidang, sub_bidang default dari request (modal) atau profil user
         $defaultDinasId     = $user->dinas_id ?? ($request->filled('dinas_id') ? $request->dinas_id : null);
@@ -348,8 +472,9 @@ class SubKegiatanController extends Controller
             }
             $rekeningSudahDiproses[] = $dupKey;
 
-            // Update jika nomor rekening sudah ada, atau buat baru
+            // Update jika nomor rekening pada tahun anggaran yang sama sudah ada, atau buat baru
             $subExisting = SubKegiatan::where('nomor_rekening', $nomorRekening)
+                ->where('tahun_anggaran', $tahunAnggaran)
                 ->when($dinasId, fn($q) => $q->where('dinas_id', $dinasId))
                 ->when($bidangId, fn($q) => $q->where('bidang_id', $bidangId))
                 ->first();
@@ -357,6 +482,7 @@ class SubKegiatanController extends Controller
             if ($subExisting) {
                 $subExisting->update([
                     'nama_kegiatan'      => $namaKegiatan,
+                    'tahun_anggaran'     => $tahunAnggaran,
                     'koefisien'          => $koefisien,
                     'harga_satuan'       => 0,
                     'pagu'               => $pagu,
@@ -368,6 +494,7 @@ class SubKegiatanController extends Controller
                 SubKegiatan::create([
                     'nomor_rekening'     => $nomorRekening,
                     'nama_kegiatan'      => $namaKegiatan,
+                    'tahun_anggaran'     => $tahunAnggaran,
                     'koefisien'          => $koefisien,
                     'harga_satuan'       => 0,
                     'pagu'               => $pagu,

@@ -130,7 +130,7 @@
                                 <option value="">-- Pilih --</option>
                                 @foreach ($subKegiatans as $sub)
                                     <option value="{{ $sub->id }}" {{ old('sub_kegiatan_id', $nota->sub_kegiatan_id) == $sub->id ? 'selected' : '' }}>
-                                        {{ $sub->nomor_rekening }} - {{ $sub->nama_kegiatan }}
+                                        [TA {{ $sub->tahun_anggaran ?? date('Y') }}] {{ $sub->nomor_rekening }} - {{ $sub->nama_kegiatan }}
                                     </option>
                                 @endforeach
                             </select>

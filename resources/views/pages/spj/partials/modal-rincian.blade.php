@@ -63,7 +63,7 @@
                             <option value="">-- Tanpa Pagu Uraian --</option>
                             @foreach(($subKegiatan->uraians ?? []) as $uraian)
                                 <option value="{{ $uraian->id }}">
-                                    {{ $uraian->uraian }} (Sisa: {{ $uraian->ok_total - $uraian->ok_terpakai }} OK)
+                                    [{{ $uraian->status_anggaran ?? 'DPA' }}] {{ $uraian->uraian }} (Sisa: {{ $uraian->ok_total - $uraian->ok_terpakai }} OK | Rp {{ number_format($uraian->total_anggaran - $uraian->anggaran_terpakai, 0, ',', '.') }})
                                 </option>
                             @endforeach
                         </select>

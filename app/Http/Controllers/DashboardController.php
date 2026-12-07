@@ -12,12 +12,27 @@ use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $now = Carbon::now();
         $user = auth()->user();
 
+        $availableYears = SubKegiatan::select('tahun_anggaran')
+            ->distinct()
+            ->pluck('tahun_anggaran')
+            ->merge(Spt::select('tahun_anggaran')->distinct()->pluck('tahun_anggaran'))
+            ->filter()
+            ->push((int) $now->year)
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        $selectedTahun = (string) $request->query('tahun', (string) $now->year);
+
         $subKegiatanQuery = SubKegiatan::query();
+        if ($selectedTahun !== 'all') {
+            $subKegiatanQuery->where('tahun_anggaran', (int) $selectedTahun);
+        }
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
                 $subKegiatanQuery->where('sub_bidang_id', $user->sub_bidang_id);
@@ -50,39 +65,32 @@ class DashboardController extends Controller
         }
         $totalPptk = $pptkQuery->count();
 
-        // 3. Total Pagu (Total Anggaran Uraian)
-        $paguQuery = Uraian::query();
-        if ($user) {
-            if ($user->role->name === 'kepala_sub_bidang') {
-                $paguQuery->whereHas('subKegiatan', function ($q) use ($user) {
-                    $q->where('sub_bidang_id', $user->sub_bidang_id);
-                });
-            } elseif (in_array($user->role->name, ['kepala_bidang', 'admin'])) {
-                if ($user->bidang_id) {
-                    $paguQuery->whereHas('subKegiatan', function ($q) use ($user) {
-                        $q->where('bidang_id', $user->bidang_id);
-                    });
+        // 3. Scope Uraian berdasarkan user & tahun anggaran
+        $scopeUraian = function () use ($user, $selectedTahun) {
+            $q = Uraian::query();
+            $q->whereHas('subKegiatan', function ($subQ) use ($user, $selectedTahun) {
+                if ($selectedTahun !== 'all') {
+                    $subQ->where('tahun_anggaran', (int) $selectedTahun);
                 }
-            }
-        }
-        $totalPagu = $paguQuery->sum('total_anggaran');
- 
+                if ($user) {
+                    if ($user->role->name === 'kepala_sub_bidang') {
+                        $subQ->where('sub_bidang_id', $user->sub_bidang_id);
+                    } elseif (in_array($user->role->name, ['kepala_bidang', 'admin'])) {
+                        if ($user->bidang_id) {
+                            $subQ->where('bidang_id', $user->bidang_id);
+                        }
+                    }
+                }
+            });
+            return $q;
+        };
+
+        $totalPaguMurni = (int) $scopeUraian()->sum('pagu_murni');
+        $totalPagu = (int) $scopeUraian()->sum('total_anggaran');
+        $selisihPerubahan = $totalPagu - $totalPaguMurni;
+
         // 4. Total Realisasi (Anggaran Terpakai Uraian)
-        $realisasiQuery = Uraian::query();
-        if ($user) {
-            if ($user->role->name === 'kepala_sub_bidang') {
-                $realisasiQuery->whereHas('subKegiatan', function ($q) use ($user) {
-                    $q->where('sub_bidang_id', $user->sub_bidang_id);
-                });
-            } elseif (in_array($user->role->name, ['kepala_bidang', 'admin'])) {
-                if ($user->bidang_id) {
-                    $realisasiQuery->whereHas('subKegiatan', function ($q) use ($user) {
-                        $q->where('bidang_id', $user->bidang_id);
-                    });
-                }
-            }
-        }
-        $totalRealisasi = $realisasiQuery->sum('anggaran_terpakai');
+        $totalRealisasi = (int) $scopeUraian()->sum('anggaran_terpakai');
 
         // 5. Sisa Anggaran
         $sisaAnggaran = $totalPagu - $totalRealisasi;
@@ -91,26 +99,15 @@ class DashboardController extends Controller
         $persenRealisasi = $totalPagu > 0 ? round(($totalRealisasi / $totalPagu) * 100) : 0;
 
         // 7. Total OK Target & Terpakai
-        $okTotalQuery = Uraian::query();
-        if ($user) {
-            if ($user->role->name === 'kepala_sub_bidang') {
-                $okTotalQuery->whereHas('subKegiatan', function ($q) use ($user) {
-                    $q->where('sub_bidang_id', $user->sub_bidang_id);
-                });
-            } elseif (in_array($user->role->name, ['kepala_bidang', 'admin'])) {
-                if ($user->bidang_id) {
-                    $okTotalQuery->whereHas('subKegiatan', function ($q) use ($user) {
-                        $q->where('bidang_id', $user->bidang_id);
-                    });
-                }
-            }
-        }
-        $okTotal = $okTotalQuery->sum('ok_total');
-        $okTerpakai = $okTotalQuery->sum('ok_terpakai');
+        $okTotal = (int) $scopeUraian()->sum('ok_total');
+        $okTerpakai = (int) $scopeUraian()->sum('ok_terpakai');
         $persenOk = $okTotal > 0 ? round(($okTerpakai / $okTotal) * 100) : 0;
- 
+
         // 8. Total SPT
         $sptQuery = Spt::query();
+        if ($selectedTahun !== 'all') {
+            $sptQuery->where('tahun_anggaran', (int) $selectedTahun);
+        }
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
                 $sptQuery->where('sub_bidang_id', $user->sub_bidang_id);
@@ -124,6 +121,9 @@ class DashboardController extends Controller
 
         // 9. Sub Kegiatan Budget Breakdown
         $querySub = SubKegiatan::with(['pegawai', 'uraians']);
+        if ($selectedTahun !== 'all') {
+            $querySub->where('tahun_anggaran', (int) $selectedTahun);
+        }
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
                 $querySub->where('sub_bidang_id', $user->sub_bidang_id);
@@ -136,20 +136,24 @@ class DashboardController extends Controller
 
         $subKegiatans = $querySub->get()
             ->map(function ($sub) {
+                $paguMurni = $sub->uraians->sum('pagu_murni');
                 $pagu = $sub->uraians->sum('total_anggaran');
                 $realisasi = $sub->uraians->sum('anggaran_terpakai');
                 $sisa = $pagu - $realisasi;
                 $persen = $pagu > 0 ? round(($realisasi / $pagu) * 100) : 0;
 
                 return [
-                    'id' => $sub->id,
-                    'nomor_rekening' => $sub->nomor_rekening,
-                    'nama_kegiatan' => $sub->nama_kegiatan,
-                    'pptk_nama' => $sub->pegawai->nama ?? '-',
-                    'pagu' => $pagu,
-                    'realisasi' => $realisasi,
-                    'sisa' => $sisa,
-                    'persen' => $persen,
+                    'id'                => $sub->id,
+                    'nomor_rekening'    => $sub->nomor_rekening,
+                    'nama_kegiatan'     => $sub->nama_kegiatan,
+                    'tahun_anggaran'    => $sub->tahun_anggaran,
+                    'pptk_nama'         => $sub->pptk_nama ?? $sub->pegawai->nama ?? '-',
+                    'pagu_murni'        => $paguMurni,
+                    'pagu'              => $pagu,
+                    'selisih_perubahan' => $pagu - $paguMurni,
+                    'realisasi'         => $realisasi,
+                    'sisa'              => $sisa,
+                    'persen'            => $persen,
                 ];
             })
             ->sortByDesc('pagu')
@@ -173,7 +177,9 @@ class DashboardController extends Controller
         return view('pages.dashboard.index', compact(
             'totalSubKegiatan',
             'totalPptk',
+            'totalPaguMurni',
             'totalPagu',
+            'selisihPerubahan',
             'totalRealisasi',
             'sisaAnggaran',
             'persenRealisasi',
@@ -182,7 +188,9 @@ class DashboardController extends Controller
             'persenOk',
             'totalSpt',
             'subKegiatans',
-            'recentActivities'
+            'recentActivities',
+            'availableYears',
+            'selectedTahun'
         ));
     }
 

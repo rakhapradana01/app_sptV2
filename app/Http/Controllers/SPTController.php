@@ -141,7 +141,9 @@ class SPTController extends Controller
                 }
             }
         }
-        $subKegiatans = $querySub->get();
+        $subKegiatans = $querySub
+            ->orderByRaw('CASE WHEN tahun_anggaran = ? THEN 0 ELSE 1 END, tahun_anggaran DESC, nomor_rekening ASC', [(int) date('Y')])
+            ->get();
 
         $queryPeg = Pegawai::orderBy('nama');
         if ($user && $user->bidang_id) {

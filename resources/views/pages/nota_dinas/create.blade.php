@@ -142,7 +142,7 @@
                                 <option value="">-- Pilih --</option>
 
                                 <template x-for="sub in subKegiatans" :key="sub.id">
-                                    <option :value="sub.id" x-text="sub.nomor_rekening + ' - ' + sub.nama_kegiatan">
+                                    <option :value="sub.id" x-text="'[TA ' + (sub.tahun_anggaran || '{{ date('Y') }}') + '] ' + sub.nomor_rekening + ' - ' + sub.nama_kegiatan">
                                     </option>
                                 </template>
                             </select>

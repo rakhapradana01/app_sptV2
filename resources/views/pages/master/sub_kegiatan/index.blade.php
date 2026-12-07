@@ -4,19 +4,50 @@
     <x-common.page-breadcrumb pageTitle="Sub Kegiatan" />
     <div class="space-y-6">
         <x-common.component-card title="Daftar Sub Kegiatan">
-            <div class="flex flex-wrap items-center gap-2">
-                <x-ui.button size="sm" @click="$dispatch('open-profile-create-modal')">Tambah</x-ui.button>
-                <button type="button" @click="$dispatch('open-sub-kegiatan-import-modal')"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400 dark:hover:bg-emerald-900/40">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                    Import Excel
-                </button>
-                <a href="{{ route('sub-kegiatan.template') }}"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    Unduh Template
-                </a>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <x-ui.button size="sm" @click="$dispatch('open-profile-create-modal')">Tambah</x-ui.button>
+                    <button type="button" @click="$dispatch('open-sub-kegiatan-import-modal')"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400 dark:hover:bg-emerald-900/40">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        Import Excel
+                    </button>
+                    <a href="{{ route('sub-kegiatan.template') }}"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        Unduh Template
+                    </a>
+                    <button type="button" @click="$dispatch('open-copy-tahun-modal')"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-600 dark:bg-indigo-900/20 dark:text-indigo-400 dark:hover:bg-indigo-900/40">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"/></svg>
+                        Salin ke Tahun Baru
+                    </button>
+                </div>
+
+                <form method="GET" action="{{ route('sub-kegiatan.index') }}" class="flex items-center gap-2">
+                    <label for="filter-tahun-sub" class="text-xs font-semibold text-gray-500 dark:text-gray-400">Tahun Anggaran:</label>
+                    <select id="filter-tahun-sub" name="tahun" onchange="this.form.submit()"
+                        class="h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 shadow-sm focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+                        @foreach($availableYears ?? [date('Y')] as $yr)
+                            <option value="{{ $yr }}" {{ (string) ($selectedTahun ?? date('Y')) === (string) $yr ? 'selected' : '' }}>
+                                {{ $yr }}
+                            </option>
+                        @endforeach
+                        <option value="all" {{ ($selectedTahun ?? '') === 'all' ? 'selected' : '' }}>Semua Tahun</option>
+                    </select>
+                </form>
             </div>
+
+            @if(session('success'))
+            <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300">
+                {{ session('success') }}
+            </div>
+            @endif
+            @if(session('error'))
+            <div class="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-300">
+                {{ session('error') }}
+            </div>
+            @endif
 
             {{-- Flash: Import Result --}}
             @if(session('import_success'))
@@ -43,21 +74,32 @@
                         <thead>
                             <tr class="border-b border-gray-100 dark:border-gray-800 bg-gray-50/75 dark:bg-gray-900/50">
                                 <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-16">No</th>
+                                <th class="px-4 py-3.5 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-20">TA</th>
                                 <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">PPTK</th>
                                 <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Nomor Rekening</th>
                                 <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Nama Program</th>
-                                <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-28">Koefisien (OK)</th>
-                                <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Pagu</th>
+                                <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-24">OK</th>
+                                <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Pagu Murni (DPA)</th>
+                                <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Pagu Aktif</th>
                                 <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Realisasi</th>
                                 <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Sisa</th>
-                                <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-36">Aksi</th>
+                                <th class="px-5 py-3.5 sm:px-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-44">Aksi</th>
                             </tr>
                         </thead>
 
                         <tbody>
                             @forelse ($subKegiatan as $item)
+                                @php
+                                    $paguMurni = $item->pagu_murni;
+                                    $selisih = $item->pagu - $paguMurni;
+                                @endphp
                                 <tr class="border-b border-gray-100 dark:border-gray-800 dark:text-white hover:bg-gray-50/80 dark:hover:bg-white/[0.02] transition">
                                     <td class="px-5 py-4 sm:px-6 text-sm text-gray-500">{{ $subKegiatan->firstItem() + $loop->index }}</td>
+                                    <td class="px-4 py-4">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+                                            {{ $item->tahun_anggaran ?? date('Y') }}
+                                        </span>
+                                    </td>
                                     <td class="px-5 py-4 sm:px-6">
                                         <div class="font-medium text-gray-900 dark:text-white">
                                             {{ $item->pptk_nama }}
@@ -71,11 +113,23 @@
                                     <td class="px-5 py-4 sm:px-6 font-mono text-sm text-gray-600 dark:text-gray-300">{{ $item->nomor_rekening }}</td>
                                     <td class="px-5 py-4 sm:px-6 text-sm text-gray-700 dark:text-gray-300">{{ $item->nama_kegiatan }}</td>
                                     <td class="px-5 py-4 sm:px-6 text-sm font-semibold text-gray-700 dark:text-gray-300">{{ $item->koefisien }}</td>
-                                    <td class="px-5 py-4 sm:px-6 text-sm">Rp{{ number_format($item->pagu, 0, ',', '.') }}</td>
+                                    <td class="px-5 py-4 sm:px-6 text-sm text-gray-600 dark:text-gray-400">Rp{{ number_format($paguMurni, 0, ',', '.') }}</td>
+                                    <td class="px-5 py-4 sm:px-6 text-sm">
+                                        <div class="font-semibold text-gray-900 dark:text-white">Rp{{ number_format($item->pagu, 0, ',', '.') }}</div>
+                                        @if($selisih != 0)
+                                            <span class="text-[11px] font-medium {{ $selisih > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                                {{ $selisih > 0 ? '+' : '' }}Rp{{ number_format($selisih, 0, ',', '.') }}
+                                            </span>
+                                        @endif
+                                    </td>
                                     <td class="px-5 py-4 sm:px-6 text-sm text-green-600 dark:text-green-400 font-semibold">Rp{{ number_format($item->realisasi ?? 0, 0, ',', '.') }}</td>
                                     <td class="px-5 py-4 sm:px-6 text-sm text-red-600 dark:text-red-400 font-semibold">Rp{{ number_format($item->pagu - ($item->realisasi ?? 0), 0, ',', '.') }}</td>
                                     <td class="px-5 py-4 sm:px-6">
                                         <div class="flex items-center gap-2">
+                                            <a href="{{ route('monev.uraian.index', ['sub_kegiatan_id' => $item->id, 'tahun' => $item->tahun_anggaran ?? date('Y')]) }}"
+                                                class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-300">
+                                                Uraian
+                                            </a>
                                             <x-ui.button size="xs" type="button" onclick="editData({{ $item->id }})">
                                                 Edit
                                             </x-ui.button>
@@ -89,8 +143,8 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="px-5 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
-                                        Belum ada data sub kegiatan.
+                                    <td colspan="11" class="px-5 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
+                                        Belum ada data sub kegiatan pada tahun ini.
                                     </td>
                                 </tr>
                             @endforelse
@@ -218,6 +272,12 @@
                         @endif
 
                         <div>
+                            <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-400">Tahun Anggaran <span class="text-red-500">*</span></label>
+                            <input type="number" name="tahun_anggaran" min="2020" max="2099"
+                                value="{{ ($selectedTahun ?? '') !== 'all' ? ($selectedTahun ?? date('Y')) : date('Y') }}"
+                                class="h-11 w-full rounded-lg border px-4 text-sm dark:bg-gray-800 dark:text-white" required>
+                        </div>
+                        <div>
                             <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-400">Nomor Rekening <span class="text-red-500">*</span></label>
                             <input type="text" name="nomor_rekening"
                                 class="h-11 w-full rounded-lg border px-4 text-sm dark:bg-gray-800 dark:text-white"
@@ -316,6 +376,13 @@
 
                     <form method="POST" action="{{ route('sub-kegiatan.import') }}" enctype="multipart/form-data" class="space-y-4">
                         @csrf
+
+                        <div>
+                            <label class="block mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">Tahun Anggaran Target <span class="text-red-500">*</span></label>
+                            <input type="number" name="tahun_anggaran" min="2020" max="2099"
+                                value="{{ ($selectedTahun ?? '') !== 'all' ? ($selectedTahun ?? date('Y')) : date('Y') }}"
+                                class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 shadow-sm focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white" required>
+                        </div>
 
                         @if(!auth()->user()->dinas_id || !auth()->user()->bidang_id)
                         {{-- Kasus khusus: Super Admin global (bisa tentukan target Dinas & Bidang jika seragam) --}}
@@ -425,6 +492,12 @@
                         </div>
 
                         <div>
+                            <label class="block mb-1 text-sm font-medium dark:text-gray-400">Tahun Anggaran</label>
+                            <input type="number" id="edit_tahun_anggaran" min="2020" max="2099"
+                                class="h-11 w-full rounded-lg border px-4 text-sm dark:bg-gray-800 dark:text-white" required>
+                        </div>
+
+                        <div>
                             <label class="block mb-1 text-sm font-medium dark:text-gray-400">Nomor Rekening</label>
                             <input type="text" id="edit_nomor_rekening"
                                 class="h-11 w-full rounded-lg border px-4 text-sm dark:bg-gray-800 dark:text-white"
@@ -449,6 +522,43 @@
                     </form>
                 </div>
             </x-ui.modal>
+
+            {{-- Modal Salin Sub Kegiatan & Uraian ke Tahun Berikutnya --}}
+            <div x-data="{ open: false }"
+                @open-copy-tahun-modal.window="open = true"
+                x-effect="document.body.style.overflow = open ? 'hidden' : ''"
+                x-show="open" x-cloak
+                @keydown.escape.window="open = false"
+                class="modal fixed inset-0 z-99999 flex items-center justify-center overflow-y-auto p-5">
+                <div @click="open = false" class="fixed inset-0 h-full w-full bg-gray-400/50 backdrop-blur-[32px]"></div>
+                <div @click.stop class="relative w-full max-w-[480px] rounded-3xl bg-white p-6 dark:bg-gray-900 lg:p-8">
+                    <h4 class="mb-2 text-xl font-semibold text-gray-800 dark:text-white">Salin Anggaran ke Tahun Baru</h4>
+                    <p class="mb-5 text-xs text-gray-500 dark:text-gray-400">
+                        Menyalin daftar Sub Kegiatan &amp; Uraian ke tahun anggaran baru sebagai <b>DPA Murni</b> (dengan realisasi &amp; OK terpakai dimulai dari 0). Data tahun lama tetap tersimpan utuh sebagai history.
+                    </p>
+                    <form method="POST" action="{{ route('sub-kegiatan.copy-tahun') }}" class="space-y-4">
+                        @csrf
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">Dari Tahun</label>
+                                <input type="number" name="tahun_asal" min="2020" max="2099"
+                                    value="{{ ($selectedTahun ?? '') !== 'all' ? ($selectedTahun ?? date('Y')) : date('Y') }}"
+                                    class="h-10 w-full rounded-lg border px-3 text-sm dark:bg-gray-800 dark:border-gray-700 dark:text-white" required>
+                            </div>
+                            <div>
+                                <label class="block mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">Ke Tahun Baru</label>
+                                <input type="number" name="tahun_tujuan" min="2020" max="2099"
+                                    value="{{ ((int) (($selectedTahun ?? '') !== 'all' ? ($selectedTahun ?? date('Y')) : date('Y'))) + 1 }}"
+                                    class="h-10 w-full rounded-lg border px-3 text-sm dark:bg-gray-800 dark:border-gray-700 dark:text-white" required>
+                            </div>
+                        </div>
+                        <div class="flex justify-end gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
+                            <button type="button" @click="open = false" class="px-4 py-2 text-sm border rounded-lg dark:text-white dark:border-gray-700">Batal</button>
+                            <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Salin Struktur</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </x-common.component-card>
     </div>
     <script>
@@ -457,6 +567,7 @@
                 .then(res => res.json())
                 .then(data => {
                     document.getElementById('edit_id').value = data.id;
+                    document.getElementById('edit_tahun_anggaran').value = data.tahun_anggaran ?? '{{ date('Y') }}';
                     document.getElementById('edit_nomor_rekening').value = data.nomor_rekening ?? '';
                     document.getElementById('edit_nama_kegiatan').value = data.nama_kegiatan;
                     if (document.getElementById('edit_sub_bidang_id')) {
@@ -479,6 +590,7 @@
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
                     body: JSON.stringify({
+                        tahun_anggaran: document.getElementById('edit_tahun_anggaran').value,
                         nomor_rekening: document.getElementById('edit_nomor_rekening').value,
                         nama_kegiatan:  document.getElementById('edit_nama_kegiatan').value,
                         sub_bidang_id:  document.getElementById('edit_sub_bidang_id') ? document.getElementById('edit_sub_bidang_id').value : null,

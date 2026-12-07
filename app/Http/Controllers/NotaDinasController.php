@@ -111,7 +111,9 @@ class NotaDinasController extends Controller
                 }
             }
         }
-        $subKegiatans = $querySub->get();
+        $subKegiatans = $querySub
+            ->orderByRaw('CASE WHEN tahun_anggaran = ? THEN 0 ELSE 1 END, tahun_anggaran DESC, nomor_rekening ASC', [(int) date('Y')])
+            ->get();
         $queryPeg = Pegawai::query();
         if ($user && $user->bidang_id) {
             $queryPeg->where('bidang_id', $user->bidang_id);
@@ -171,7 +173,9 @@ class NotaDinasController extends Controller
                 }
             }
         }
-        $subKegiatans = $querySub->get();
+        $subKegiatans = $querySub
+            ->orderByRaw('CASE WHEN tahun_anggaran = ? THEN 0 ELSE 1 END, tahun_anggaran DESC, nomor_rekening ASC', [(int) date('Y')])
+            ->get();
 
         $kepalaBadan = Pegawai::where('jabatan', 'like', 'Kepala Badan%')->get();
 
@@ -233,7 +237,9 @@ class NotaDinasController extends Controller
                 $querySub->where('bidang_id', $user->bidang_id);
             }
         }
-        $subKegiatans = $querySub->get();
+        $subKegiatans = $querySub
+            ->orderByRaw('CASE WHEN tahun_anggaran = ? THEN 0 ELSE 1 END, tahun_anggaran DESC, nomor_rekening ASC', [(int) date('Y')])
+            ->get();
 
         $kepalaBadan = Pegawai::where('jabatan', 'like', 'Kepala Badan%')->get();
 

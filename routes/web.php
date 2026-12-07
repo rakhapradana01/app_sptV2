@@ -78,6 +78,7 @@ Route::middleware(['auth'])->group(function () {
         Route::middleware('role:super_admin,admin,kepala_sub_bidang,user')->group(function () {
             Route::get('/sub-kegiatan/template', [SubKegiatanController::class, 'downloadTemplate'])->name('sub-kegiatan.template');
             Route::post('/sub-kegiatan/import', [SubKegiatanController::class, 'importExcel'])->name('sub-kegiatan.import');
+            Route::post('/sub-kegiatan/copy-tahun', [SubKegiatanController::class, 'copyToYear'])->name('sub-kegiatan.copy-tahun');
             Route::resource('sub-kegiatan', SubKegiatanController::class);
             Route::get('/sub-kegiatan/{id}', [SubKegiatanController::class, 'show']);
             Route::put('/sub-kegiatan/{id}', [SubKegiatanController::class, 'update']);
@@ -99,6 +100,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/monev/{id}', [MonevController::class, 'getBySubActivityId'])->name('monev.detail');
         Route::post('/monev/uraian', [MonevController::class, 'storeUraian'])->name('uraian.store');
         Route::put('/monev/uraian/{id}', [MonevController::class, 'updateUraian'])->name('uraian.update');
+        Route::post('/monev/uraian/{id}/perubahan', [MonevController::class, 'perubahanUraian'])->name('uraian.perubahan');
         Route::delete('/monev/uraian/{id}', [MonevController::class, 'destroyUraian'])->name('uraian.destroy');
        
 

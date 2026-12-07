@@ -17,9 +17,24 @@
                     </h1>
                 </div>
 
-                <div class="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 rounded px-3 py-1.5 w-fit">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                    Data per {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}
+                <div class="flex flex-wrap items-center gap-3">
+                    <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2">
+                        <label for="dashboard-tahun" class="text-xs font-semibold text-gray-500 dark:text-gray-400">Tahun Anggaran:</label>
+                        <select id="dashboard-tahun" name="tahun" onchange="this.form.submit()"
+                            class="text-xs font-semibold rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            @foreach($availableYears ?? [date('Y')] as $yr)
+                                <option value="{{ $yr }}" {{ (string) ($selectedTahun ?? date('Y')) === (string) $yr ? 'selected' : '' }}>
+                                    {{ $yr }}
+                                </option>
+                            @endforeach
+                            <option value="all" {{ ($selectedTahun ?? '') === 'all' ? 'selected' : '' }}>Semua Tahun</option>
+                        </select>
+                    </form>
+
+                    <div class="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 rounded px-3 py-1.5 w-fit">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                        Data per {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}
+                    </div>
                 </div>
             </div>
         </div>
@@ -42,9 +57,17 @@
                 <p class="text-2xl font-bold text-gray-900 dark:text-white mt-3 tabular-nums">
                     Rp {{ number_format($totalPagu, 0, ',', '.') }}
                 </p>
-                <p class="text-xs text-gray-400 dark:text-gray-500 mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-                    {{ $totalSubKegiatan }} sub-kegiatan PPTK aktif
-                </p>
+                <div class="text-xs text-gray-400 dark:text-gray-500 mt-2 pt-2 border-t border-gray-100 dark:border-gray-700 space-y-0.5">
+                    <p>{{ $totalSubKegiatan }} sub-kegiatan PPTK aktif</p>
+                    @if(isset($selisihPerubahan) && $selisihPerubahan != 0)
+                        <p class="flex items-center justify-between text-[11px]">
+                            <span>Murni: Rp {{ number_format($totalPaguMurni ?? 0, 0, ',', '.') }}</span>
+                            <span class="font-semibold {{ $selisihPerubahan > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                {{ $selisihPerubahan > 0 ? '+' : '' }}Rp {{ number_format($selisihPerubahan, 0, ',', '.') }}
+                            </span>
+                        </p>
+                    @endif
+                </div>
             </div>
 
             {{-- Realisasi --}}
@@ -144,9 +167,14 @@
                             @forelse($subKegiatans as $sub)
                                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
                                     <td class="px-6 py-3.5 align-top">
-                                        <span class="inline-block text-[10px] font-semibold text-[#1B3A5C] dark:text-blue-400 px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 rounded">
-                                            {{ $sub['nomor_rekening'] }}
-                                        </span>
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span class="inline-block text-[10px] font-semibold text-[#1B3A5C] dark:text-blue-400 px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 rounded">
+                                                {{ $sub['nomor_rekening'] }}
+                                            </span>
+                                            <span class="inline-block text-[10px] font-semibold text-gray-600 dark:text-gray-300 px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 rounded">
+                                                TA {{ $sub['tahun_anggaran'] ?? date('Y') }}
+                                            </span>
+                                        </div>
                                         <p class="text-sm font-medium text-gray-900 dark:text-white mt-1 leading-snug">{{ $sub['nama_kegiatan'] }}</p>
                                         <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">PPTK: {{ $sub['pptk_nama'] }}</p>
                                     </td>
