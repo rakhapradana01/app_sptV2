@@ -42,7 +42,11 @@
                                                 @click="$dispatch('open-sub-bidang-edit-modal', { id: '{{ $sb->id }}', dinas_id: '{{ $sb->bidang->dinas_id ?? '' }}', bidang_id: '{{ $sb->bidang_id }}', nama_sub_bidang: '{{ addslashes($sb->nama_sub_bidang) }}' })">
                                                 Edit
                                             </x-ui.button>
-                                            <form action="{{ route('sub-bidang.destroy', $sb->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus sub bidang ini?');" class="inline-block">
+                                            <form action="{{ route('sub-bidang.destroy', $sb->id) }}" method="POST"
+                                                data-confirm-title="Hapus Sub Bidang"
+                                                data-confirm-delete="Apakah Anda yakin ingin menghapus sub bidang ini?"
+                                                data-confirm-item="{{ $sb->nama_sub_bidang }}"
+                                                class="inline-block">
                                                 @csrf
                                                 @method('DELETE')
                                                 <x-ui.button variant="red" size="xs" type="submit">Hapus</x-ui.button>

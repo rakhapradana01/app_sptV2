@@ -72,9 +72,12 @@ class SPJController extends Controller
         $maxTransport = 0;
 
         if ($lokasiEfektif && $tahunAnggaran) {
-            $masterShsRecords = \App\Models\MasterShs::where('tahun_anggaran', $tahunAnggaran)
-                ->where('is_active', true)
-                ->get();
+            $effectiveShsYear = \App\Helpers\TahunHelper::resolveShsSourceYear((int) $tahunAnggaran, true);
+            $masterShsRecords = $effectiveShsYear
+                ? \App\Models\MasterShs::where('tahun_anggaran', $effectiveShsYear)
+                    ->where('is_active', true)
+                    ->get()
+                : collect();
 
             foreach ($masterShsRecords as $ms) {
                 $lokasi = $ms->lokasi_tujuan;

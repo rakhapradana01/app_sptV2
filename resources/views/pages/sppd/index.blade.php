@@ -124,7 +124,8 @@
                                                     {{-- Hapus --}}
                                                     @if (in_array(auth()->user()->role->name, ['super_admin', 'admin', 'kepala_sub_bidang']))
                                                         <form action="{{ route('sppd.destroyMandiri', $sppd->id) }}" method="POST"
-                                                            onsubmit="return confirm('Hapus SPPD ini?')">
+                                                            data-confirm-title="Hapus SPPD"
+                                                            data-confirm-delete="Apakah Anda yakin ingin menghapus SPPD ini?">
                                                             @csrf @method('DELETE')
                                                             <button type="submit"
                                                                 class="flex items-center w-full px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20">

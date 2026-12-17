@@ -139,11 +139,13 @@
                             <td>
                                 @if (auth()->user()->role->name == 'kepala_bidang')
                                     <form action="{{ route('nota-dinas.pegawai.destroy', [$nota->id, $item->id]) }}"
-                                        method="POST" class="inline">
+                                        method="POST" class="inline"
+                                        data-confirm-title="Hapus Pegawai"
+                                        data-confirm-delete="Apakah Anda yakin ingin menghapus pegawai ini dari nota dinas?">
                                         @csrf
                                         @method('DELETE')
 
-                                        <button class="text-red-600 text-sm" onclick="return confirm('Hapus pegawai ini?')">
+                                        <button type="submit" class="text-red-600 text-sm">
                                             Hapus
                                         </button>
                                     </form>

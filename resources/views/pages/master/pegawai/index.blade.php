@@ -85,7 +85,8 @@
                                             </x-ui.button>
 
                                             <form action="{{ route('pegawai.destroy', $pegawai->id) }}" method="POST"
-                                                onsubmit="return confirm('Yakin hapus?')">
+                                                data-confirm-title="Hapus Pegawai"
+                                                data-confirm-delete="Apakah Anda yakin ingin menghapus data pegawai ini?">
                                                 @csrf
                                                 @method('DELETE')
 

@@ -23,6 +23,9 @@ class DashboardController extends Controller
             }],
         ]);
 
+        if ($validated['tahun'] !== 'all') {
+            TahunHelper::registerYear((int) $validated['tahun']);
+        }
         TahunHelper::setActiveYear((string) $validated['tahun']);
 
         $prev = url()->previous();
@@ -36,6 +39,25 @@ class DashboardController extends Controller
         }
 
         return redirect()->back();
+    }
+
+    public function destroyTahun(int $tahun)
+    {
+        $result = TahunHelper::removeYear($tahun);
+
+        $prev = url()->previous();
+        $parsed = parse_url($prev);
+        $redirect = redirect()->back();
+
+        if (!empty($parsed['query'])) {
+            parse_str($parsed['query'], $params);
+            unset($params['tahun'], $params['tahun_anggaran'], $params['sub_kegiatan_id'], $params['page'], $params['nota_page'], $params['spt_page']);
+            $base = ($parsed['scheme'] ?? 'http') . '://' . ($parsed['host'] ?? '') . (isset($parsed['port']) ? ':' . $parsed['port'] : '') . ($parsed['path'] ?? '/');
+            $cleanUrl = !empty($params) ? $base . '?' . http_build_query($params) : $base;
+            $redirect = redirect()->to($cleanUrl);
+        }
+
+        return $redirect->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
 
     public function index(Request $request)

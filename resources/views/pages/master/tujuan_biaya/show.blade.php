@@ -298,7 +298,9 @@
                                                 Edit
                                             </button>
                                             <form action="{{ route('master-shs.penginapan.destroy', [$shs->id, $p->id]) }}" method="POST"
-                                                  onsubmit="return confirm('Hapus tarif penginapan {{ addslashes($p->golongan_kelas) }}?')">
+                                                  data-confirm-title="Hapus Tarif Penginapan"
+                                                  data-confirm-delete="Apakah Anda yakin ingin menghapus tarif penginapan ini?"
+                                                  data-confirm-item="{{ $p->golongan_kelas }}">
                                                 @csrf @method('DELETE')
                                                 <button type="submit"
                                                         class="inline-flex items-center rounded-md bg-red-50 px-2 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-600/20 hover:bg-red-100 transition dark:bg-red-900/30 dark:text-red-300">
@@ -424,7 +426,9 @@
                                                 Edit
                                             </button>
                                             <form action="{{ route('master-shs.transportasi.destroy', [$shs->id, $t->id]) }}" method="POST"
-                                                  onsubmit="return confirm('Hapus tarif transportasi rute {{ addslashes($t->rute) }}?')">
+                                                  data-confirm-title="Hapus Tarif Transportasi"
+                                                  data-confirm-delete="Apakah Anda yakin ingin menghapus tarif transportasi rute ini?"
+                                                  data-confirm-item="{{ $t->rute }}">
                                                 @csrf @method('DELETE')
                                                 <button type="submit"
                                                         class="inline-flex items-center rounded-md bg-red-50 px-2 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-600/20 hover:bg-red-100 transition dark:bg-red-900/30 dark:text-red-300">

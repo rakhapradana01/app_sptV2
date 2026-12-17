@@ -311,7 +311,9 @@
                                                         data-item='${JSON.stringify(item)}'>
                                                         Edit
                                                     </button>
-                                                    <form action="/monev/uraian/${item.id}" method="POST" onsubmit="return confirm('Yakin ingin menghapus?')">
+                                                    <form action="/monev/uraian/${item.id}" method="POST"
+                                                        data-confirm-title="Hapus Uraian"
+                                                        data-confirm-delete="Apakah Anda yakin ingin menghapus uraian ini?">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="px-3 py-1.5 text-xs font-medium bg-red-600 text-white rounded-md hover:bg-red-700 transition">

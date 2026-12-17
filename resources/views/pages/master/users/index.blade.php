@@ -179,7 +179,9 @@
 
                                             @if(auth()->id() !== $user->id)
                                                 <form action="{{ route('users.destroy', $user->id) }}" method="POST"
-                                                    onsubmit="return confirm('Yakin ingin menghapus akun ini?')">
+                                                    data-confirm-title="Hapus Akun Pengguna"
+                                                    data-confirm-delete="Apakah Anda yakin ingin menghapus akun ini?"
+                                                    data-confirm-item="{{ $user->name }} ({{ $user->username }})">
                                                     @csrf
                                                     @method('DELETE')
                                                     <x-ui.button variant="red" size="xs" type="submit">

@@ -100,7 +100,9 @@
                                                         </a>
 
                                                         <form action="{{ route('nota-dinas.destroy', $nota->id) }}"
-                                                            method="POST" onsubmit="return confirm('Hapus data ini?')">
+                                                            method="POST"
+                                                            data-confirm-title="Hapus Nota Dinas"
+                                                            data-confirm-delete="Apakah Anda yakin ingin menghapus nota dinas ini?">
                                                             @csrf @method('DELETE')
                                                             <button type="submit"
                                                                 class="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50">Hapus</button>

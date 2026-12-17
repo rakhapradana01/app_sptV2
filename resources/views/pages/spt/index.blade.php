@@ -111,7 +111,8 @@
                                                     {{-- Hapus --}}
                                                     @if (in_array($uRole, ['super_admin', 'admin', 'kepala_sub_bidang']))
                                                         <form action="{{ route('spt.destroyMandiri', $spt->id) }}" method="POST"
-                                                            onsubmit="return confirm('Hapus SPT ini?')">
+                                                            data-confirm-title="Hapus SPT"
+                                                            data-confirm-delete="Apakah Anda yakin ingin menghapus SPT ini?">
                                                             @csrf @method('DELETE')
                                                             <button type="submit"
                                                                 class="flex items-center w-full px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20">

@@ -19,23 +19,9 @@
         <!-- Filter & Header Card -->
         <x-common.component-card>
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                <div class="w-full md:w-44">
-                    <label for="select-tahun" class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">
-                        Tahun Anggaran:
-                    </label>
-                    <select id="select-tahun" class="w-full text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none transition font-semibold">
-                        @foreach ($availableYears as $yr)
-                            <option value="{{ $yr }}" {{ (string) $selectedTahun === (string) $yr ? 'selected' : '' }}>
-                                {{ $yr }}
-                            </option>
-                        @endforeach
-                        <option value="all" {{ $selectedTahun === 'all' ? 'selected' : '' }}>Semua Tahun</option>
-                    </select>
-                </div>
-
                 <div class="flex-1">
                     <label for="select-sub-kegiatan" class="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">
-                        Pilih Sub Kegiatan:
+                        Pilih Sub Kegiatan ({{ $selectedTahun === 'all' ? 'Semua Tahun' : 'TA ' . $selectedTahun }}):
                     </label>
                     <select id="select-sub-kegiatan" class="w-full text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
                         @forelse ($allSubKegiatans as $sub)
@@ -709,7 +695,7 @@
         }
 
         $(function () {
-            const $tahunSelect = $('#select-tahun');
+            const activeTahun = @json($selectedTahun);
             const $subKegiatanSelect = $('#select-sub-kegiatan');
             const $tableBody = $('#table-uraian tbody');
 
@@ -876,7 +862,9 @@
                                                     title="Edit Uraian" data-id="${item.id}">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                                 </button>
-                                                <form action="/monev/uraian/${item.id}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus uraian ini?')">
+                                                <form action="/monev/uraian/${item.id}" method="POST" class="inline"
+                                                    data-confirm-title="Hapus Uraian"
+                                                    data-confirm-delete="Apakah Anda yakin ingin menghapus uraian ini?">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-md transition" title="Hapus Uraian">
@@ -899,18 +887,11 @@
                 });
             }
 
-            // Filter Tahun change
-            $tahunSelect.on('change', function () {
-                const yr = $(this).val();
-                window.location.href = '{{ route('monev.uraian.index') }}?tahun=' + encodeURIComponent(yr);
-            });
-
             // Sub Kegiatan Select Change Event
             $subKegiatanSelect.on('change', function () {
                 const subId = $(this).val();
-                const yr = $tahunSelect.val();
                 if (subId) {
-                    const newUrl = window.location.pathname + '?tahun=' + encodeURIComponent(yr) + '&sub_kegiatan_id=' + subId;
+                    const newUrl = window.location.pathname + '?tahun=' + encodeURIComponent(activeTahun) + '&sub_kegiatan_id=' + subId;
                     window.history.pushState({ path: newUrl }, '', newUrl);
                     fetchUraian(subId);
                 }

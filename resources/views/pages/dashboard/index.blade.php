@@ -17,19 +17,10 @@
                     </h1>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-3">
-                    <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2">
-                        <label for="dashboard-tahun" class="text-xs font-semibold text-gray-500 dark:text-gray-400">Tahun Anggaran:</label>
-                        <select id="dashboard-tahun" name="tahun" onchange="this.form.submit()"
-                            class="text-xs font-semibold rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            @foreach($availableYears ?? [date('Y')] as $yr)
-                                <option value="{{ $yr }}" {{ (string) ($selectedTahun ?? date('Y')) === (string) $yr ? 'selected' : '' }}>
-                                    {{ $yr }}
-                                </option>
-                            @endforeach
-                            <option value="all" {{ ($selectedTahun ?? '') === 'all' ? 'selected' : '' }}>Semua Tahun</option>
-                        </select>
-                    </form>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded px-2.5 py-1.5">
+                        <span>{{ ($selectedTahun ?? '') === 'all' ? 'Semua Tahun' : 'TA ' . ($selectedTahun ?? date('Y')) }}</span>
+                    </div>
 
                     <div class="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 rounded px-3 py-1.5 w-fit">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>

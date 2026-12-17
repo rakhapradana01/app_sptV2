@@ -69,7 +69,11 @@
                                                 @click="$dispatch('open-dinas-edit-modal', { id: '{{ $d->id }}', nama_dinas: '{{ addslashes($d->nama_dinas) }}' })">
                                                 Edit
                                             </x-ui.button>
-                                            <form action="{{ route('dinas.destroy', $d->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus dinas ini?');" class="inline-block">
+                                            <form action="{{ route('dinas.destroy', $d->id) }}" method="POST"
+                                                data-confirm-title="Hapus Dinas"
+                                                data-confirm-delete="Apakah Anda yakin ingin menghapus dinas ini?"
+                                                data-confirm-item="{{ $d->nama_dinas }}"
+                                                class="inline-block">
                                                 @csrf
                                                 @method('DELETE')
                                                 <x-ui.button variant="danger" size="xs" type="submit">Hapus</x-ui.button>

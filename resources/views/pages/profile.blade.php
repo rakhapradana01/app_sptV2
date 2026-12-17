@@ -154,7 +154,9 @@
                         </p>
                     </div>
 
-                    <form action="{{ route('profile.deleteSignature') }}" method="POST" class="mt-3" onsubmit="return confirm('Apakah Anda yakin ingin menghapus tanda tangan ini?')">
+                    <form action="{{ route('profile.deleteSignature') }}" method="POST" class="mt-3"
+                        data-confirm-title="Hapus Tanda Tangan"
+                        data-confirm-delete="Apakah Anda yakin ingin menghapus tanda tangan ini?">
                         @csrf
                         @method('DELETE')
                         <button type="submit"

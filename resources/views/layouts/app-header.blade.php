@@ -75,11 +75,23 @@
                 <!-- Global Tahun Anggaran Switcher (Custom Alpine Dropdown) -->
                 <div class="relative" x-data="{
                     openTahun: false,
+                    showAddTahun: false,
+                    newTahun: '',
+                    newTahunError: '',
                     selectTahun(val) {
                         this.$refs.tahunInput.value = val;
                         this.$refs.tahunForm.submit();
+                    },
+                    submitNewTahun() {
+                        const y = parseInt(this.newTahun, 10);
+                        if (isNaN(y) || y < 2020 || y > 2099) {
+                            this.newTahunError = 'Tahun harus antara 2020–2099';
+                            return;
+                        }
+                        this.newTahunError = '';
+                        this.selectTahun(y);
                     }
-                }" @click.away="openTahun = false" @keydown.escape.window="openTahun = false">
+                }" @click.away="openTahun = false; showAddTahun = false" @keydown.escape.window="openTahun = false; showAddTahun = false">
                     <form x-ref="tahunForm" action="{{ route('tahun.switch') }}" method="POST" class="hidden">
                         @csrf
                         <input type="hidden" name="tahun" x-ref="tahunInput" value="{{ $activeTahunGlobal ?? date('Y') }}">
@@ -127,6 +139,33 @@
                             <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
                                 Tahun Anggaran
                             </span>
+                            <button type="button"
+                                @click="showAddTahun = !showAddTahun; newTahunError = ''; if (showAddTahun) $nextTick(() => $refs.newTahunInput?.focus())"
+                                class="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                                </svg>
+                                <span x-text="showAddTahun ? 'Batal' : 'Tambah'"></span>
+                            </button>
+                        </div>
+
+                        <!-- Tambah Tahun Baru Inline -->
+                        <div x-show="showAddTahun" x-cloak class="px-2 pb-2 mb-1.5 border-b border-gray-100 dark:border-gray-800">
+                            <div class="flex items-center gap-1.5">
+                                <input type="number"
+                                    x-ref="newTahunInput"
+                                    x-model="newTahun"
+                                    @keydown.enter.prevent="submitNewTahun()"
+                                    min="2020" max="2099"
+                                    placeholder="{{ ($availableTahunGlobal->max() ?? $currentSystemYear) + 1 }}"
+                                    class="h-8 w-full rounded-lg border border-gray-300 bg-gray-50 px-2.5 text-xs font-semibold text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                <button type="button"
+                                    @click="submitNewTahun()"
+                                    class="h-8 shrink-0 rounded-lg bg-brand-600 px-2.5 text-xs font-semibold text-white hover:bg-brand-700 transition">
+                                    Simpan
+                                </button>
+                            </div>
+                            <p x-show="newTahunError" x-text="newTahunError" class="mt-1 text-[11px] text-rose-500"></p>
                         </div>
 
                         <div class="space-y-1 max-h-60 overflow-y-auto custom-scrollbar">
@@ -134,6 +173,7 @@
                                 @php
                                     $isSelected = !$isAllTahun && (string) ($activeTahunGlobal ?? $currentSystemYear) === (string) $yr;
                                     $yrInt = (int) $yr;
+                                    $isDeletable = in_array($yrInt, $deletableTahunGlobal ?? [], true);
                                     $statusLabel = $yrInt === $currentSystemYear
                                         ? 'Berjalan'
                                         : ($yrInt > $currentSystemYear ? 'Rencana' : 'Arsip');
@@ -143,21 +183,40 @@
                                             ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400'
                                             : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400');
                                 @endphp
-                                <button type="button" @click="selectTahun('{{ $yr }}')"
-                                    class="flex items-center justify-between w-full px-3 py-2 rounded-xl text-left text-sm transition-colors {{ $isSelected ? 'bg-brand-50 text-brand-600 font-semibold dark:bg-brand-500/15 dark:text-brand-400' : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5 font-medium' }}">
-                                    <span class="flex items-center gap-2.5">
-                                        <span class="w-2 h-2 rounded-full {{ $isSelected ? 'bg-brand-500' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
-                                        <span>TA {{ $yr }}</span>
-                                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded {{ $statusClass }}">
-                                            {{ $statusLabel }}
+                                <div class="flex items-center gap-1">
+                                    <button type="button" @click="selectTahun('{{ $yr }}')"
+                                        class="flex items-center justify-between flex-1 min-w-0 px-3 py-2 rounded-xl text-left text-sm transition-colors {{ $isSelected ? 'bg-brand-50 text-brand-600 font-semibold dark:bg-brand-500/15 dark:text-brand-400' : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5 font-medium' }}">
+                                        <span class="flex items-center gap-2.5 truncate">
+                                            <span class="w-2 h-2 rounded-full shrink-0 {{ $isSelected ? 'bg-brand-500' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                            <span>TA {{ $yr }}</span>
+                                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded {{ $statusClass }}">
+                                                {{ $statusLabel }}
+                                            </span>
                                         </span>
-                                    </span>
-                                    @if($isSelected)
-                                        <svg class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                                        </svg>
+                                        @if($isSelected)
+                                            <svg class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        @endif
+                                    </button>
+                                    @if($isDeletable)
+                                        <form action="{{ route('tahun.destroy', $yrInt) }}" method="POST"
+                                            class="shrink-0"
+                                            data-confirm-title="Hapus Tahun Anggaran"
+                                            data-confirm-delete="Apakah Anda yakin ingin menghapus tahun ini dari daftar?"
+                                            data-confirm-item="TA {{ $yrInt }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" @click.stop
+                                                title="Hapus TA {{ $yrInt }}"
+                                                class="flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition-colors">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                </svg>
+                                            </button>
+                                        </form>
                                     @endif
-                                </button>
+                                </div>
                             @endforeach
                         </div>
 

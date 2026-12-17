@@ -23,13 +23,16 @@ class MasterShsController extends Controller
             $query->where('lokasi_tujuan', 'like', "%{$search}%");
         }
 
-        // Filter tahun anggaran (sinkron dengan Tahun Anggaran global jika tidak diisi manual)
-        $selectedTahun = $request->has('tahun_anggaran')
-            ? (string) $request->input('tahun_anggaran')
-            : (TahunHelper::isAll() ? '' : TahunHelper::activeYear());
+        // Mengikuti Tahun Anggaran aktif dari Top Bar; fallback ke tahun SHS terbaru jika tahun aktif belum punya SHS
+        $activeTahun = TahunHelper::activeYear();
+        $effectiveShsYear = null;
+        $isFallbackShs = false;
 
-        if ($selectedTahun !== '') {
-            $query->where('tahun_anggaran', (int) $selectedTahun);
+        if ($activeTahun !== 'all') {
+            $targetYear = (int) $activeTahun;
+            $effectiveShsYear = TahunHelper::resolveShsSourceYear($targetYear, false);
+            $isFallbackShs = $effectiveShsYear !== null && $effectiveShsYear !== $targetYear;
+            $query->where('tahun_anggaran', $effectiveShsYear ?? $targetYear);
         }
 
         // Filter status
@@ -42,18 +45,7 @@ class MasterShsController extends Controller
                            ->paginate(15)
                            ->withQueryString();
 
-        // Daftar tahun unik untuk dropdown filter
-        $tahunList = MasterShs::select('tahun_anggaran')
-                              ->distinct()
-                              ->pluck('tahun_anggaran')
-                              ->merge(TahunHelper::availableYears())
-                              ->filter()
-                              ->map(fn($y) => (int) $y)
-                              ->unique()
-                              ->sortDesc()
-                              ->values();
-
-        return view('pages.master.tujuan_biaya.index', compact('masterShs', 'tahunList', 'selectedTahun'));
+        return view('pages.master.tujuan_biaya.index', compact('masterShs', 'activeTahun', 'effectiveShsYear', 'isFallbackShs'));
     }
 
     /**

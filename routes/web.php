@@ -20,6 +20,7 @@ use App\Http\Controllers\MasterShsController;
 Route::middleware(['auth'])->group(function () {
 
     Route::post('/tahun-anggaran', [DashboardController::class, 'switchTahun'])->name('tahun.switch');
+    Route::delete('/tahun-anggaran/{tahun}', [DashboardController::class, 'destroyTahun'])->whereNumber('tahun')->name('tahun.destroy');
 
     // ======================
     // PROFIL USER (SEMUA ROLE)

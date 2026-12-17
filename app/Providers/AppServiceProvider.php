@@ -22,8 +22,16 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         View::composer('layouts.app-header', function ($view) {
+            $defaultYears = range((int) date('Y') - 1, (int) date('Y') + 1);
+            $yearsWithData = TahunHelper::yearsWithData();
+            $deletableYears = collect(TahunHelper::customYears())
+                ->reject(fn($y) => in_array((int) $y, $defaultYears, true) || in_array((int) $y, $yearsWithData, true))
+                ->values()
+                ->all();
+
             $view->with('activeTahunGlobal', TahunHelper::activeYear());
             $view->with('availableTahunGlobal', TahunHelper::availableYears());
+            $view->with('deletableTahunGlobal', $deletableYears);
         });
     }
 }

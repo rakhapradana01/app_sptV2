@@ -6,30 +6,16 @@
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <!-- Sidebar Filter (1 Column) -->
         <div class="lg:col-span-1 space-y-6">
-            <!-- Filter Visualisasi -->
-            <x-common.component-card>
-                <x-slot name="title">
-                    <span class="text-sm font-bold text-gray-800 dark:text-white">Filter Visualisasi</span>
-                </x-slot>
-                <div class="space-y-4">
-                    <div>
-                        <label for="rekap-select-tahun-visualisasi" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Pilih Tahun</label>
-                        <select id="rekap-select-tahun-visualisasi"
-                            class="w-full text-xs rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
-                            @foreach($availableYears ?? range(now()->year - 2, now()->year + 1) as $y)
-                                <option value="{{ $y }}" {{ $y == $tahun ? 'selected' : '' }}>Tahun {{ $y }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-            </x-common.component-card>
-
             <!-- Export Form -->
             <x-common.component-card>
                 <x-slot name="title">
                     <span class="text-sm font-bold text-gray-800 dark:text-white">Unduh Rekap Excel</span>
                 </x-slot>
                 <div class="space-y-4">
+                    <div class="rounded-lg bg-blue-50/70 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/60 px-3 py-2 text-xs text-blue-700 dark:text-blue-300">
+                        Tahun aktif: <span class="font-bold">TA {{ $tahun }}</span>
+                        <span class="block text-[11px] text-blue-600/80 dark:text-blue-400/80 mt-0.5">Mengikuti Tahun Anggaran di Top Bar</span>
+                    </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Rentang Bulan</label>
                         <div class="grid grid-cols-2 gap-2">
@@ -50,15 +36,6 @@
                                 @endforeach
                             </select>
                         </div>
-                    </div>
-                    <div>
-                        <label for="rekap-select-tahun-export" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Tahun</label>
-                        <select id="rekap-select-tahun-export"
-                            class="w-full text-xs rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
-                            @foreach($availableYears ?? range(now()->year - 2, now()->year + 1) as $y)
-                                <option value="{{ $y }}" {{ $y == $tahun ? 'selected' : '' }}>{{ $y }}</option>
-                            @endforeach
-                        </select>
                     </div>
                     <div class="pt-2">
                         <a id="rekap-export-btn" href="#"
@@ -164,85 +141,16 @@
 @push('scripts')
 <script>
 (function () {
-    const REKAP_TAHUNAN_URL = '{{ route('dashboard.rekap.tahunan') }}';
+    const ACTIVE_TAHUN = {{ (int) $tahun }};
     const EXPORT_URL = '{{ route('dashboard.export') }}';
     
     // Elements for export
     const selectBulanAwal  = document.getElementById('rekap-select-bulan-awal');
     const selectBulanAkhir = document.getElementById('rekap-select-bulan-akhir');
-    const selectTahunExport = document.getElementById('rekap-select-tahun-export');
     const exportBtn        = document.getElementById('rekap-export-btn');
 
-    // Elements for yearly recap visualization
-    const selectTahunVis   = document.getElementById('rekap-select-tahun-visualisasi');
-    const tbody            = document.getElementById('rekap-tbody');
-    const labelTahun       = document.getElementById('rekap-label-tahun');
-    const spinner          = document.getElementById('rekap-spinner');
-
     function updateExportLink() {
-        exportBtn.href = `${EXPORT_URL}?bulan_awal=${selectBulanAwal.value}&bulan_akhir=${selectBulanAkhir.value}&tahun=${selectTahunExport.value}`;
-    }
-
-    function cellHtml(count) {
-        return count > 0 
-            ? `<span class="text-blue-600 dark:text-blue-400 font-bold">${count}</span>` 
-            : `<span class="text-gray-300 dark:text-gray-600">-</span>`;
-    }
-
-    function totalBadgeHtml(count) {
-        if (count > 5) {
-            return `<span class="inline-flex items-center px-2 py-0.5 text-xs font-bold bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400 rounded-full border border-amber-200/50">${count}</span>`;
-        }
-        if (count > 0) {
-            return `<span class="inline-flex items-center px-2 py-0.5 text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400 rounded-full border border-blue-200/50">${count}</span>`;
-        }
-        return `<span class="text-gray-300 dark:text-gray-600">0</span>`;
-    }
-
-    function loadRekapTahunan() {
-        spinner.classList.remove('hidden');
-        tbody.style.opacity = '0.4';
-
-        fetch(`${REKAP_TAHUNAN_URL}?tahun=${selectTahunVis.value}`, {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
-        .then(r => r.json())
-        .then(data => {
-            labelTahun.textContent = data.tahun;
-            if (data.pegawais.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="15" class="py-12 text-center text-gray-400 dark:text-gray-500 italic">Belum ada data untuk tahun ini.</td></tr>`;
-                return;
-            }
-            tbody.innerHTML = data.pegawais.map((p, i) => `
-                <tr class="hover:bg-gray-50/70 dark:hover:bg-gray-700/20 transition duration-150">
-                    <td class="px-4 py-4 text-center font-bold text-gray-400 dark:text-gray-500">${i + 1}</td>
-                    <td class="px-4 py-4">
-                        <div class="font-semibold text-gray-900 dark:text-white">${p.nama}</div>
-                        <div class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">NIP. ${p.nip}</div>
-                    </td>
-                    <td class="px-2 py-4 text-center font-medium">${cellHtml(p.jan)}</td>
-                    <td class="px-2 py-4 text-center font-medium">${cellHtml(p.feb)}</td>
-                    <td class="px-2 py-4 text-center font-medium">${cellHtml(p.mar)}</td>
-                    <td class="px-2 py-4 text-center font-medium">${cellHtml(p.apr)}</td>
-                    <td class="px-2 py-4 text-center font-medium">${cellHtml(p.mei)}</td>
-                    <td class="px-2 py-4 text-center font-medium">${cellHtml(p.jun)}</td>
-                    <td class="px-2 py-4 text-center font-medium">${cellHtml(p.jul)}</td>
-                    <td class="px-2 py-4 text-center font-medium">${cellHtml(p.ags)}</td>
-                    <td class="px-2 py-4 text-center font-medium">${cellHtml(p.sep)}</td>
-                    <td class="px-2 py-4 text-center font-medium">${cellHtml(p.okt)}</td>
-                    <td class="px-2 py-4 text-center font-medium">${cellHtml(p.nov)}</td>
-                    <td class="px-2 py-4 text-center font-medium">${cellHtml(p.des)}</td>
-                    <td class="px-3 py-4 text-center bg-blue-50/30 dark:bg-blue-900/5 font-bold">${totalBadgeHtml(p.total)}</td>
-                </tr>
-            `).join('');
-        })
-        .catch(() => {
-            tbody.innerHTML = `<tr><td colspan="15" class="py-8 text-center text-red-400 italic">Gagal memuat data.</td></tr>`;
-        })
-        .finally(() => {
-            spinner.classList.add('hidden');
-            tbody.style.opacity = '1';
-        });
+        exportBtn.href = `${EXPORT_URL}?bulan_awal=${selectBulanAwal.value}&bulan_akhir=${selectBulanAkhir.value}&tahun=${ACTIVE_TAHUN}`;
     }
 
     // Export Event Listeners
@@ -258,10 +166,6 @@
         }
         updateExportLink();
     });
-    selectTahunExport.addEventListener('change', updateExportLink);
-
-    // Visualisation Event Listeners
-    selectTahunVis.addEventListener('change', loadRekapTahunan);
 
     updateExportLink();
 })();

@@ -46,6 +46,19 @@
                 </a>
             </div>
 
+            @if(!empty($isFallbackShs) && $effectiveShsYear)
+                <div class="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-800 dark:bg-blue-900/20">
+                    <div class="flex items-start gap-3">
+                        <svg class="mt-0.5 h-5 w-5 flex-shrink-0 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <p class="text-sm text-blue-800 dark:text-blue-200">
+                            Tahun aktif saat ini <strong>TA {{ $activeTahun }}</strong>. Karena belum ada data SHS khusus TA {{ $activeTahun }}, sistem otomatis menggunakan Master SHS dari <strong>TA {{ $effectiveShsYear }}</strong> sebagai referensi tarif SPJ. Anda tidak perlu membuat ulang Master SHS kecuali ada perubahan tarif Pergub.
+                        </p>
+                    </div>
+                </div>
+            @endif
+
             {{-- Filter & Search --}}
             <div class="flex flex-wrap items-end gap-3">
                 <form method="GET" action="{{ route('master-shs.index') }}" class="flex flex-wrap items-end gap-3 flex-1">
@@ -60,18 +73,6 @@
                                    placeholder="Ketik lokasi tujuan..."
                                    class="h-10 w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 text-sm text-gray-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
                         </div>
-                    </div>
-
-                    {{-- Filter Tahun --}}
-                    <div class="min-w-[140px]">
-                        <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Tahun Anggaran</label>
-                        <select name="tahun_anggaran"
-                                class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
-                            <option value="">Semua Tahun</option>
-                            @foreach($tahunList as $t)
-                                <option value="{{ $t }}" {{ (string) ($selectedTahun ?? '') === (string) $t ? 'selected' : '' }}>{{ $t }}</option>
-                            @endforeach
-                        </select>
                     </div>
 
                     {{-- Filter Status --}}
@@ -92,7 +93,7 @@
                             </svg>
                             Filter
                         </x-ui.button>
-                        @if(request()->hasAny(['search', 'tahun_anggaran', 'status']))
+                        @if(request()->hasAny(['search', 'status']))
                             <a href="{{ route('master-shs.index') }}"
                                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -197,7 +198,9 @@
                                             </a>
 
                                             <form action="{{ route('master-shs.destroy', $shs->id) }}" method="POST"
-                                                  onsubmit="return confirm('Yakin hapus data SHS {{ addslashes($shs->lokasi_tujuan) }} ({{ $shs->tahun_anggaran }})? Semua detail penginapan & transportasi juga akan terhapus.')">
+                                                  data-confirm-title="Hapus Master SHS"
+                                                  data-confirm-delete="Semua detail tarif penginapan & transportasi pada tujuan ini juga akan terhapus."
+                                                  data-confirm-item="{{ $shs->lokasi_tujuan }} ({{ $shs->tahun_anggaran }})">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit"

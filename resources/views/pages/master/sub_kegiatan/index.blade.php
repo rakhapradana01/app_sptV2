@@ -24,18 +24,9 @@
                     </button>
                 </div>
 
-                <form method="GET" action="{{ route('sub-kegiatan.index') }}" class="flex items-center gap-2">
-                    <label for="filter-tahun-sub" class="text-xs font-semibold text-gray-500 dark:text-gray-400">Tahun Anggaran:</label>
-                    <select id="filter-tahun-sub" name="tahun" onchange="this.form.submit()"
-                        class="h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 shadow-sm focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
-                        @foreach($availableYears ?? [date('Y')] as $yr)
-                            <option value="{{ $yr }}" {{ (string) ($selectedTahun ?? date('Y')) === (string) $yr ? 'selected' : '' }}>
-                                {{ $yr }}
-                            </option>
-                        @endforeach
-                        <option value="all" {{ ($selectedTahun ?? '') === 'all' ? 'selected' : '' }}>Semua Tahun</option>
-                    </select>
-                </form>
+                <span class="inline-flex items-center rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800">
+                    {{ ($selectedTahun ?? '') === 'all' ? 'Semua Tahun' : 'TA ' . ($selectedTahun ?? date('Y')) }}
+                </span>
             </div>
 
             @if(session('success'))
@@ -133,7 +124,9 @@
                                             <x-ui.button size="xs" type="button" onclick="editData({{ $item->id }})">
                                                 Edit
                                             </x-ui.button>
-                                            <form action="{{ Route('sub-kegiatan.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Yakin hapus?')">
+                                            <form action="{{ Route('sub-kegiatan.destroy', $item->id) }}" method="POST"
+                                                data-confirm-title="Hapus Sub Kegiatan"
+                                                data-confirm-delete="Apakah Anda yakin ingin menghapus sub kegiatan ini?">
                                                 @csrf
                                                 @method('DELETE')
                                                 <x-ui.button variant="red" size="xs">Hapus</x-ui.button>

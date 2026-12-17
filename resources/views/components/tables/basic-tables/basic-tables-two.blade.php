@@ -92,9 +92,15 @@
         return classes[status] || '';
     },
     deleteRow(id) {
-        if (confirm('Are you sure you want to delete this order?')) {
-            this.tableRowData = this.tableRowData.filter(row => row.id !== id);
-            this.selectedRows = this.selectedRows.filter(rowId => rowId !== id);
+        if (window.openDeleteConfirm) {
+            window.openDeleteConfirm({
+                title: 'Delete Order',
+                message: 'Are you sure you want to delete this order?',
+                onConfirm: () => {
+                    this.tableRowData = this.tableRowData.filter(row => row.id !== id);
+                    this.selectedRows = this.selectedRows.filter(rowId => rowId !== id);
+                }
+            });
         }
     }
 }">

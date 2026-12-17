@@ -129,6 +129,7 @@ window.addEventListener('resize', checkMobile);">
         </div>
 
     </div>
+    <x-ui.delete-confirm-modal />
     <div class="z-[9999999] fixed">
         <x-notify::notify />
     </div>
