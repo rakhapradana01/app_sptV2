@@ -82,7 +82,7 @@
                     {{-- Tahun Anggaran --}}
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">Tahun Anggaran <span class="text-red-500">*</span></label>
-                        <input type="number" name="tahun_anggaran" value="{{ old('tahun_anggaran', date('Y')) }}"
+                        <input type="number" name="tahun_anggaran" value="{{ old('tahun_anggaran', \App\Helpers\TahunHelper::activeYearInt()) }}"
                                min="2020" max="2099"
                                class="h-11 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white" required />
                     </div>

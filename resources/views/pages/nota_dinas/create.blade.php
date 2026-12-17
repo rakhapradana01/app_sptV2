@@ -95,7 +95,7 @@
                                     class="flex-1 px-3 py-2 bg-white text-center text-gray-400 cursor-not-allowed">
 
                                 <span class="px-3 py-2 bg-gray-100 text-gray-700 font-medium">
-                                    / BPKAD / {{ date('Y') }}
+                                    / BPKAD / {{ \App\Helpers\TahunHelper::activeYearInt() }}
                                 </span>
 
                             </div>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\TahunHelper;
 use App\Models\Pegawai;
 use App\Models\SubKegiatan;
 use App\Models\Uraian;
@@ -67,30 +68,19 @@ class MonevController extends Controller
      */
     public function uraianIndex(Request $request)
     {
-        $availableYears = $this->scopedSubKegiatanQuery()
-            ->select('tahun_anggaran')
-            ->distinct()
-            ->pluck('tahun_anggaran')
-            ->filter()
-            ->push((int) date('Y'))
-            ->unique()
-            ->sortDesc()
-            ->values();
+        $availableYears = TahunHelper::availableYears();
 
         $selectedSubId = $request->query('sub_kegiatan_id');
-        $selectedTahun = $request->query('tahun');
-
-        // Jika datang dari link langsung ?sub_kegiatan_id=X tanpa parameter tahun, sinkronkan tahunnya
-        if (!$selectedTahun && $selectedSubId) {
+        if ($request->has('tahun')) {
+            TahunHelper::setActiveYear((string) $request->query('tahun'));
+        } elseif ($selectedSubId) {
             $targetSub = SubKegiatan::find($selectedSubId);
             if ($targetSub && $targetSub->tahun_anggaran) {
-                $selectedTahun = (string) $targetSub->tahun_anggaran;
+                TahunHelper::setActiveYear((string) $targetSub->tahun_anggaran);
             }
         }
 
-        if (!$selectedTahun) {
-            $selectedTahun = (string) date('Y');
-        }
+        $selectedTahun = TahunHelper::activeYear();
 
         $subKegiatanQuery = $this->scopedSubKegiatanQuery();
         if ($selectedTahun !== 'all') {

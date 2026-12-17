@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\TahunHelper;
 use App\Models\MasterShs;
 use App\Models\MasterShsPenginapan;
 use App\Models\MasterShsTransportasi;
@@ -22,9 +23,13 @@ class MasterShsController extends Controller
             $query->where('lokasi_tujuan', 'like', "%{$search}%");
         }
 
-        // Filter tahun anggaran
-        if ($tahun = $request->input('tahun_anggaran')) {
-            $query->where('tahun_anggaran', $tahun);
+        // Filter tahun anggaran (sinkron dengan Tahun Anggaran global jika tidak diisi manual)
+        $selectedTahun = $request->has('tahun_anggaran')
+            ? (string) $request->input('tahun_anggaran')
+            : (TahunHelper::isAll() ? '' : TahunHelper::activeYear());
+
+        if ($selectedTahun !== '') {
+            $query->where('tahun_anggaran', (int) $selectedTahun);
         }
 
         // Filter status
@@ -40,10 +45,15 @@ class MasterShsController extends Controller
         // Daftar tahun unik untuk dropdown filter
         $tahunList = MasterShs::select('tahun_anggaran')
                               ->distinct()
-                              ->orderBy('tahun_anggaran', 'desc')
-                              ->pluck('tahun_anggaran');
+                              ->pluck('tahun_anggaran')
+                              ->merge(TahunHelper::availableYears())
+                              ->filter()
+                              ->map(fn($y) => (int) $y)
+                              ->unique()
+                              ->sortDesc()
+                              ->values();
 
-        return view('pages.master.tujuan_biaya.index', compact('masterShs', 'tahunList'));
+        return view('pages.master.tujuan_biaya.index', compact('masterShs', 'tahunList', 'selectedTahun'));
     }
 
     /**

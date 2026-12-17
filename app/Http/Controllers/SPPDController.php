@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\TahunHelper;
 use App\Models\NotaDinas;
 use App\Models\Pegawai;
 use App\Models\Sppd;
@@ -72,6 +73,7 @@ class SPPDController extends Controller
     {
         $user = auth()->user();
         $query = Sppd::with(['pegawais', 'spt', 'notaDinas']);
+        TahunHelper::filterSppd($query);
 
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
@@ -104,6 +106,7 @@ class SPPDController extends Controller
         // Load semua SPT yang bisa diakses user (baik dari Nota Dinas maupun standalone)
         $querySpt = Spt::with('pegawais')
             ->orderBy('created_at', 'desc');
+        TahunHelper::filterSpt($querySpt);
 
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {

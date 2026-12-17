@@ -69,7 +69,7 @@
                                 class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                             <option value="">Semua Tahun</option>
                             @foreach($tahunList as $t)
-                                <option value="{{ $t }}" {{ request('tahun_anggaran') == $t ? 'selected' : '' }}>{{ $t }}</option>
+                                <option value="{{ $t }}" {{ (string) ($selectedTahun ?? '') === (string) $t ? 'selected' : '' }}>{{ $t }}</option>
                             @endforeach
                         </select>
                     </div>

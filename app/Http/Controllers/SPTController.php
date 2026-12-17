@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\TahunHelper;
 use App\Models\NotaDinas;
 use App\Models\Pegawai;
 use App\Models\Spt;
@@ -75,6 +76,7 @@ class SPTController extends Controller
     {
         $user = auth()->user();
         $query = Spt::with(['pegawais', 'subKegiatan', 'notaDinas']);
+        TahunHelper::filterSpt($query);
 
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
@@ -107,6 +109,7 @@ class SPTController extends Controller
         // Ambil Nota Dinas yang tersedia (tanpa syarat persetujuan digital)
         $queryNota = NotaDinas::with(['pegawais', 'subKegiatan'])
             ->orderBy('created_at', 'desc');
+        TahunHelper::filterNotaDinas($queryNota);
 
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
@@ -128,6 +131,9 @@ class SPTController extends Controller
         $notaDinasList = $queryNota->get();
 
         $querySub = SubKegiatan::query();
+        if (!TahunHelper::isAll()) {
+            $querySub->where('tahun_anggaran', TahunHelper::activeYearInt());
+        }
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
                 if ($user->sub_bidang_id) {
@@ -142,7 +148,7 @@ class SPTController extends Controller
             }
         }
         $subKegiatans = $querySub
-            ->orderByRaw('CASE WHEN tahun_anggaran = ? THEN 0 ELSE 1 END, tahun_anggaran DESC, nomor_rekening ASC', [(int) date('Y')])
+            ->orderByRaw('CASE WHEN tahun_anggaran = ? THEN 0 ELSE 1 END, tahun_anggaran DESC, nomor_rekening ASC', [TahunHelper::activeYearInt()])
             ->get();
 
         $queryPeg = Pegawai::orderBy('nama');

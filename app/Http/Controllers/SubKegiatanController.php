@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\TahunHelper;
 use App\Models\Dinas;
 use App\Models\Bidang;
 use App\Models\SubBidang;
@@ -45,17 +46,12 @@ class SubKegiatanController extends Controller
             }
         }
 
-        $availableYears = (clone $baseQuery)
-            ->select('tahun_anggaran')
-            ->distinct()
-            ->pluck('tahun_anggaran')
-            ->filter()
-            ->push((int) date('Y'))
-            ->unique()
-            ->sortDesc()
-            ->values();
+        if ($request->has('tahun')) {
+            TahunHelper::setActiveYear((string) $request->query('tahun'));
+        }
 
-        $selectedTahun = (string) $request->query('tahun', (string) date('Y'));
+        $availableYears = TahunHelper::availableYears();
+        $selectedTahun = TahunHelper::activeYear();
 
         $query = (clone $baseQuery)->with(['uraians', 'subBidang', 'pegawai', 'owner']);
         if ($selectedTahun !== 'all') {

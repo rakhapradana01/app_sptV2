@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\TahunHelper;
 use App\Models\NotaDinas;
 use App\Models\Pegawai;
 use App\Models\Spt;
@@ -12,22 +13,42 @@ use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
+    public function switchTahun(Request $request)
+    {
+        $validated = $request->validate([
+            'tahun' => ['required', function ($attr, $value, $fail) {
+                if ($value !== 'all' && (!is_numeric($value) || (int) $value < 2020 || (int) $value > 2099)) {
+                    $fail('Tahun anggaran tidak valid.');
+                }
+            }],
+        ]);
+
+        TahunHelper::setActiveYear((string) $validated['tahun']);
+
+        $prev = url()->previous();
+        $parsed = parse_url($prev);
+        if (!empty($parsed['query'])) {
+            parse_str($parsed['query'], $params);
+            unset($params['tahun'], $params['tahun_anggaran'], $params['sub_kegiatan_id'], $params['page'], $params['nota_page'], $params['spt_page']);
+            $base = ($parsed['scheme'] ?? 'http') . '://' . ($parsed['host'] ?? '') . (isset($parsed['port']) ? ':' . $parsed['port'] : '') . ($parsed['path'] ?? '/');
+            $cleanUrl = !empty($params) ? $base . '?' . http_build_query($params) : $base;
+            return redirect()->to($cleanUrl);
+        }
+
+        return redirect()->back();
+    }
+
     public function index(Request $request)
     {
         $now = Carbon::now();
         $user = auth()->user();
 
-        $availableYears = SubKegiatan::select('tahun_anggaran')
-            ->distinct()
-            ->pluck('tahun_anggaran')
-            ->merge(Spt::select('tahun_anggaran')->distinct()->pluck('tahun_anggaran'))
-            ->filter()
-            ->push((int) $now->year)
-            ->unique()
-            ->sortDesc()
-            ->values();
+        if ($request->has('tahun')) {
+            TahunHelper::setActiveYear((string) $request->query('tahun'));
+        }
 
-        $selectedTahun = (string) $request->query('tahun', (string) $now->year);
+        $selectedTahun = TahunHelper::activeYear();
+        $availableYears = TahunHelper::availableYears();
 
         $subKegiatanQuery = SubKegiatan::query();
         if ($selectedTahun !== 'all') {
@@ -161,6 +182,7 @@ class DashboardController extends Controller
 
         // 10. Aktivitas Terbaru (Nota Dinas)
         $recentQuery = NotaDinas::with(['subKegiatan', 'kepada', 'spt']);
+        TahunHelper::filterNotaDinas($recentQuery, $selectedTahun);
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
                 $recentQuery->where('sub_bidang_id', $user->sub_bidang_id);
@@ -199,7 +221,8 @@ class DashboardController extends Controller
      */
     public function rekapPegawaiPage(Request $request)
     {
-        $tahun = (int) $request->input('tahun', now()->year);
+        $tahun = (int) $request->input('tahun', TahunHelper::activeYearInt());
+        $availableYears = TahunHelper::availableYears();
 
         $user = auth()->user();
         $queryPeg = Pegawai::where('dinas_id', $user?->dinas_id);
@@ -260,7 +283,7 @@ class DashboardController extends Controller
             ->orderBy('total', 'desc')
             ->get();
 
-        return view('pages.monev.rekap-pegawai', compact('rekapPegawai', 'tahun'));
+        return view('pages.monev.rekap-pegawai', compact('rekapPegawai', 'tahun', 'availableYears'));
     }
 
     /**
@@ -269,7 +292,7 @@ class DashboardController extends Controller
      */
     public function rekapByTahun(Request $request)
     {
-        $tahun = (int) $request->input('tahun', now()->year);
+        $tahun = (int) $request->input('tahun', TahunHelper::activeYearInt());
 
         $user = auth()->user();
         $queryPeg = Pegawai::where('dinas_id', $user?->dinas_id);
@@ -362,7 +385,7 @@ class DashboardController extends Controller
         $user = auth()->user();
         $bulanAwal  = (int) $request->input('bulan_awal', $request->input('bulan', now()->month));
         $bulanAkhir = (int) $request->input('bulan_akhir', $request->input('bulan', now()->month));
-        $tahun      = (int) $request->input('tahun', now()->year);
+        $tahun      = (int) $request->input('tahun', TahunHelper::activeYearInt());
 
         if ($bulanAwal > $bulanAkhir) {
             $temp = $bulanAwal;
@@ -429,7 +452,7 @@ class DashboardController extends Controller
     {
         $bulanAwal  = (int) $request->input('bulan_awal', now()->month);
         $bulanAkhir = (int) $request->input('bulan_akhir', now()->month);
-        $tahun      = (int) $request->input('tahun', now()->year);
+        $tahun      = (int) $request->input('tahun', TahunHelper::activeYearInt());
 
         if ($bulanAwal > $bulanAkhir) {
             $temp = $bulanAwal;

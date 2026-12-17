@@ -66,9 +66,125 @@
 
         <div :class="isApplicationMenuOpen ? 'flex' : 'hidden'"
             class="items-center justify-between w-full gap-4 px-5 py-4 xl:flex shadow-theme-md xl:justify-end xl:px-0 xl:shadow-none">
-            <div class="flex items-center gap-2 2xsm:gap-3">
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                @php
+                    $isAllTahun = ($activeTahunGlobal ?? '') === 'all';
+                    $currentSystemYear = (int) date('Y');
+                @endphp
+
+                <!-- Global Tahun Anggaran Switcher (Custom Alpine Dropdown) -->
+                <div class="relative" x-data="{
+                    openTahun: false,
+                    selectTahun(val) {
+                        this.$refs.tahunInput.value = val;
+                        this.$refs.tahunForm.submit();
+                    }
+                }" @click.away="openTahun = false" @keydown.escape.window="openTahun = false">
+                    <form x-ref="tahunForm" action="{{ route('tahun.switch') }}" method="POST" class="hidden">
+                        @csrf
+                        <input type="hidden" name="tahun" x-ref="tahunInput" value="{{ $activeTahunGlobal ?? date('Y') }}">
+                    </form>
+
+                    <button type="button" @click="openTahun = !openTahun"
+                        aria-label="Pilih Tahun Anggaran"
+                        title="Ganti Tahun Anggaran Aktif"
+                        class="group flex items-center gap-2.5 h-11 pl-2 pr-3.5 rounded-full border border-gray-200 bg-white text-gray-700 shadow-theme-xs transition-all duration-150 hover:border-brand-300 hover:bg-brand-50/40 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-brand-500/40 dark:hover:bg-white/[0.04]"
+                        :class="{ 'ring-2 ring-brand-500/20 border-brand-400 dark:border-brand-500/60': openTahun }">
+                        <span class="flex items-center justify-center w-7 h-7 rounded-full bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400 transition-colors group-hover:bg-brand-100 dark:group-hover:bg-brand-500/25">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                        </span>
+
+                        <div class="flex flex-col items-start leading-none">
+                            <span class="text-[10px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                                Anggaran
+                            </span>
+                            <span class="text-xs sm:text-sm font-bold text-gray-800 dark:text-white mt-0.5">
+                                {{ $isAllTahun ? 'Semua Tahun' : 'TA ' . ($activeTahunGlobal ?? date('Y')) }}
+                            </span>
+                        </div>
+
+                        <svg class="w-4 h-4 text-gray-400 transition-transform duration-200 ml-0.5"
+                            :class="{ 'rotate-180 text-brand-500': openTahun }"
+                            fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown Panel -->
+                    <div x-show="openTahun"
+                        x-transition:enter="transition ease-out duration-150"
+                        x-transition:enter-start="transform opacity-0 scale-95 -translate-y-1"
+                        x-transition:enter-end="transform opacity-100 scale-100 translate-y-0"
+                        x-transition:leave="transition ease-in duration-100"
+                        x-transition:leave-start="transform opacity-100 scale-100 translate-y-0"
+                        x-transition:leave-end="transform opacity-0 scale-95 -translate-y-1"
+                        class="absolute left-0 xl:left-auto xl:right-0 mt-3 w-60 rounded-2xl border border-gray-200 bg-white p-2 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark z-50"
+                        style="display: none;">
+
+                        <div class="px-3 py-2 flex items-center justify-between border-b border-gray-100 dark:border-gray-800 mb-1.5">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                                Tahun Anggaran
+                            </span>
+                        </div>
+
+                        <div class="space-y-1 max-h-60 overflow-y-auto custom-scrollbar">
+                            @foreach($availableTahunGlobal ?? [$currentSystemYear] as $yr)
+                                @php
+                                    $isSelected = !$isAllTahun && (string) ($activeTahunGlobal ?? $currentSystemYear) === (string) $yr;
+                                    $yrInt = (int) $yr;
+                                    $statusLabel = $yrInt === $currentSystemYear
+                                        ? 'Berjalan'
+                                        : ($yrInt > $currentSystemYear ? 'Rencana' : 'Arsip');
+                                    $statusClass = $yrInt === $currentSystemYear
+                                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'
+                                        : ($yrInt > $currentSystemYear
+                                            ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400'
+                                            : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400');
+                                @endphp
+                                <button type="button" @click="selectTahun('{{ $yr }}')"
+                                    class="flex items-center justify-between w-full px-3 py-2 rounded-xl text-left text-sm transition-colors {{ $isSelected ? 'bg-brand-50 text-brand-600 font-semibold dark:bg-brand-500/15 dark:text-brand-400' : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5 font-medium' }}">
+                                    <span class="flex items-center gap-2.5">
+                                        <span class="w-2 h-2 rounded-full {{ $isSelected ? 'bg-brand-500' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                        <span>TA {{ $yr }}</span>
+                                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded {{ $statusClass }}">
+                                            {{ $statusLabel }}
+                                        </span>
+                                    </span>
+                                    @if($isSelected)
+                                        <svg class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                    @endif
+                                </button>
+                            @endforeach
+                        </div>
+
+                        <div class="my-1.5 border-t border-gray-100 dark:border-gray-800"></div>
+
+                        <button type="button" @click="selectTahun('all')"
+                            class="flex items-center justify-between w-full px-3 py-2 rounded-xl text-left text-sm transition-colors {{ $isAllTahun ? 'bg-brand-50 text-brand-600 font-semibold dark:bg-brand-500/15 dark:text-brand-400' : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5 font-medium' }}">
+                            <span class="flex items-center gap-2.5">
+                                <svg class="w-4 h-4 {{ $isAllTahun ? 'text-brand-500' : 'text-gray-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+                                </svg>
+                                <span>Semua Tahun</span>
+                            </span>
+                            @if($isAllTahun)
+                                <svg class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            @endif
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Theme Toggle Button -->
                 <button
-                    class="relative flex items-center justify-center text-gray-500 transition-colors bg-white border border-gray-200 rounded-full hover:text-dark-900 h-11 w-11 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
+                    aria-label="Ganti Tema"
+                    title="Ganti Mode Terang / Gelap"
+                    class="relative flex items-center justify-center text-gray-500 transition-all duration-150 bg-white border border-gray-200 rounded-full shadow-theme-xs h-11 w-11 hover:border-amber-300 hover:bg-amber-50/50 hover:text-amber-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:border-amber-500/40 dark:hover:bg-gray-800 dark:hover:text-amber-400"
                     @click="$store.theme.toggle()">
                     <svg class="hidden dark:block" width="20" height="20" viewBox="0 0 20 20" fill="none"
                         xmlns="http://www.w3.org/2000/svg">
@@ -85,6 +201,7 @@
                 </button>
 
             </div>
+            <span class="hidden sm:block h-7 w-px bg-gray-200 dark:bg-gray-800"></span>
             <x-header.user-dropdown />
         </div>
     </div>

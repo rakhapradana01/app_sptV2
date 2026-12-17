@@ -91,7 +91,7 @@
                                     value="{{ $nota->nomor_urut ?? '' }}"
                                     placeholder="Nomor akan dibuat otomatis"
                                     class="flex-1 px-3 py-2 bg-white text-center text-gray-400 cursor-not-allowed">
-                                <span class="px-3 py-2 bg-gray-100 text-gray-700 font-medium">/ BPKAD / {{ date('Y') }}</span>
+                                <span class="px-3 py-2 bg-gray-100 text-gray-700 font-medium">/ BPKAD / {{ $nota->tanggal ? \Carbon\Carbon::parse($nota->tanggal)->format('Y') : date('Y') }}</span>
                             </div>
                             <p class="text-xs text-gray-500 mt-1">Nomor urut tidak dapat diubah.</p>
                         </div>

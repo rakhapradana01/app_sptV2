@@ -16,7 +16,7 @@
                         <label for="rekap-select-tahun-visualisasi" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Pilih Tahun</label>
                         <select id="rekap-select-tahun-visualisasi"
                             class="w-full text-xs rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
-                            @foreach(range(now()->year - 2, now()->year) as $y)
+                            @foreach($availableYears ?? range(now()->year - 2, now()->year + 1) as $y)
                                 <option value="{{ $y }}" {{ $y == $tahun ? 'selected' : '' }}>Tahun {{ $y }}</option>
                             @endforeach
                         </select>
@@ -55,8 +55,8 @@
                         <label for="rekap-select-tahun-export" class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Tahun</label>
                         <select id="rekap-select-tahun-export"
                             class="w-full text-xs rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
-                            @foreach(range(now()->year - 2, now()->year) as $y)
-                                <option value="{{ $y }}" {{ $y == now()->year ? 'selected' : '' }}>{{ $y }}</option>
+                            @foreach($availableYears ?? range(now()->year - 2, now()->year + 1) as $y)
+                                <option value="{{ $y }}" {{ $y == $tahun ? 'selected' : '' }}>{{ $y }}</option>
                             @endforeach
                         </select>
                     </div>

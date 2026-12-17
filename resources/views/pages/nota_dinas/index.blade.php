@@ -38,7 +38,7 @@
                                             style="display:inline-block; min-width:60px; border-bottom:1px solid #999; text-align:center;">
                                             {{ $nota->nomor_urut ?? '' }}
                                         </span>
-                                        / BPKAD / {{ date('Y') }}
+                                        / BPKAD / {{ $nota->tanggal ? \Carbon\Carbon::parse($nota->tanggal)->format('Y') : date('Y') }}
                                     </td>
                                     <td class="px-5 py-4 sm:px-6">
                                         {{ $nota->perihal }}
@@ -145,15 +145,15 @@
                         @csrf
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Nomor SPT</label>
-                            <input type="text" name="nomor_spt" required placeholder="090/001/SPT/2026"
-                                value="800.1.11.1/       /BPKAD/2026"
+                            <input type="text" name="nomor_spt" required placeholder="090/001/SPT/{{ \App\Helpers\TahunHelper::activeYearInt() }}"
+                                value="800.1.11.1/       /BPKAD/{{ \App\Helpers\TahunHelper::activeYearInt() }}"
                                 class="mt-1 block w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                         </div>
 
                         <div class="grid grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Tahun</label>
-                                <input type="number" name="tahun_anggaran" value="{{ date('Y') }}"
+                                <input type="number" name="tahun_anggaran" value="{{ \App\Helpers\TahunHelper::activeYearInt() }}"
                                     class="mt-1 block w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                             </div>
                             <div>
@@ -203,7 +203,7 @@
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Nomor SPPD</label>
                             <input type="text" name="nomor_sppd" required
-                                :value="'800.1.11.1/' + '    ' + '/BPKAD/2026'"
+                                :value="'800.1.11.1/' + '    ' + '/BPKAD/{{ \App\Helpers\TahunHelper::activeYearInt() }}'"
                                 class="mt-1 block w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                         </div>
 

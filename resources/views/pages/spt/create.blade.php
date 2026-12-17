@@ -90,7 +90,7 @@
                                     Nomor SPT <span class="text-rose-500">*</span>
                                 </label>
                                 <input type="text" name="nomor_spt" required
-                                    value="{{ old('nomor_spt', '800.1.11.1/      /BPKAD/' . date('Y')) }}"
+                                    value="{{ old('nomor_spt', '800.1.11.1/      /BPKAD/' . \App\Helpers\TahunHelper::activeYearInt()) }}"
                                     class="w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono">
                             </div>
 
@@ -125,7 +125,7 @@
                                     Tahun Anggaran <span class="text-rose-500">*</span>
                                 </label>
                                 <input type="number" name="tahun_anggaran" required min="2020" max="2099"
-                                    value="{{ old('tahun_anggaran', date('Y')) }}"
+                                    value="{{ old('tahun_anggaran', \App\Helpers\TahunHelper::activeYearInt()) }}"
                                     class="w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
                             </div>
                         </div>

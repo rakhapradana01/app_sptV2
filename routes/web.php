@@ -19,6 +19,8 @@ use App\Http\Controllers\MasterShsController;
 
 Route::middleware(['auth'])->group(function () {
 
+    Route::post('/tahun-anggaran', [DashboardController::class, 'switchTahun'])->name('tahun.switch');
+
     // ======================
     // PROFIL USER (SEMUA ROLE)
     // ======================

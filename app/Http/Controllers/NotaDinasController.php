@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\TahunHelper;
 use App\Models\NotaDinas;
 use App\Models\Pegawai;
 use App\Models\Role;
@@ -25,7 +26,9 @@ class NotaDinasController extends Controller
     public function arsip(Request $request)
     {
         $user = auth()->user();
+        $activeTahun = TahunHelper::activeYear();
         $query = NotaDinas::with(['spt', 'sppd']);
+        TahunHelper::filterNotaDinas($query, $activeTahun);
 
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
@@ -46,6 +49,7 @@ class NotaDinasController extends Controller
         $notaDinas = $query->latest()->paginate(10, ['*'], 'nota_page')->withQueryString();
 
         $sptQuery = Spt::with(['pegawais', 'subKegiatan', 'notaDinas']);
+        TahunHelper::filterSpt($sptQuery, $activeTahun);
 
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
@@ -71,11 +75,13 @@ class NotaDinasController extends Controller
     public function index()
     {
         $user = auth()->user();
+        $activeTahun = TahunHelper::activeYear();
         $query = NotaDinas::with([
             'subKegiatan',
             'kepada',
             'melalui'
         ]);
+        TahunHelper::filterNotaDinas($query, $activeTahun);
 
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
@@ -98,6 +104,9 @@ class NotaDinasController extends Controller
         $notaDinas = $query->latest()->paginate(10);
 
         $querySub = SubKegiatan::query();
+        if (!TahunHelper::isAll()) {
+            $querySub->where('tahun_anggaran', TahunHelper::activeYearInt());
+        }
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
                 if ($user->sub_bidang_id) {
@@ -112,7 +121,7 @@ class NotaDinasController extends Controller
             }
         }
         $subKegiatans = $querySub
-            ->orderByRaw('CASE WHEN tahun_anggaran = ? THEN 0 ELSE 1 END, tahun_anggaran DESC, nomor_rekening ASC', [(int) date('Y')])
+            ->orderByRaw('CASE WHEN tahun_anggaran = ? THEN 0 ELSE 1 END, tahun_anggaran DESC, nomor_rekening ASC', [TahunHelper::activeYearInt()])
             ->get();
         $queryPeg = Pegawai::query();
         if ($user && $user->bidang_id) {
@@ -226,6 +235,13 @@ class NotaDinasController extends Controller
         }
 
         $querySub = SubKegiatan::query();
+        if (!TahunHelper::isAll()) {
+            $tahunAktif = TahunHelper::activeYearInt();
+            $querySub->where(function ($q) use ($tahunAktif, $nota) {
+                $q->where('tahun_anggaran', $tahunAktif)
+                  ->orWhere('id', $nota->sub_kegiatan_id);
+            });
+        }
         if ($user->role->name === 'kepala_sub_bidang') {
             if ($user->sub_bidang_id) {
                 $querySub->where('sub_bidang_id', $user->sub_bidang_id);
@@ -238,7 +254,7 @@ class NotaDinasController extends Controller
             }
         }
         $subKegiatans = $querySub
-            ->orderByRaw('CASE WHEN tahun_anggaran = ? THEN 0 ELSE 1 END, tahun_anggaran DESC, nomor_rekening ASC', [(int) date('Y')])
+            ->orderByRaw('CASE WHEN tahun_anggaran = ? THEN 0 ELSE 1 END, tahun_anggaran DESC, nomor_rekening ASC', [TahunHelper::activeYearInt()])
             ->get();
 
         $kepalaBadan = Pegawai::where('jabatan', 'like', 'Kepala Badan%')->get();

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\TahunHelper;
 use App\Models\NotaDinas;
 use App\Models\Spt;
 use App\Models\SpjRincian;
@@ -16,6 +17,7 @@ class SPJController extends Controller
     {
         $user = auth()->user();
         $query = Spt::with(['notaDinas.pegawais', 'pegawais']);
+        TahunHelper::filterSpt($query);
 
         if ($user) {
             if ($user->role->name === 'kepala_sub_bidang') {
